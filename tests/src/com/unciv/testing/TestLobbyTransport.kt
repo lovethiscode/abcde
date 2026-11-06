@@ -10,15 +10,14 @@ class TestLobbyTransport(val server: String, var reply: (LobbyMessage) -> LobbyR
     val urls = CopyOnWriteArrayList<String>()
     val requests = CopyOnWriteArrayList<LobbyMessage>()
     val sockets = CopyOnWriteArrayList<Socket>()
-    var helloRulesScope = ""
-    var helloRulesHash: String? = null
+    var helloRulesScope = LobbyProtocol.ROOM_RULES_SCOPE
     override suspend fun connect(url: String): LobbyConnection {
         urls += url
         return Socket().also {
             sockets += it
             it.emit(LobbyMessage().apply {
                 type = "hello"; gameServerUrl = server
-                rulesScope = helloRulesScope; rulesHash = helloRulesHash ?: LobbyClient.rulesHash()
+                rulesScope = helloRulesScope
             })
         }
     }

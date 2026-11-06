@@ -58,12 +58,11 @@ class LobbyClient(val roomApiUrl: String, private val transport: LobbyTransport 
         val socket = withTimeout(requestTimeoutMillis) { transport.connect(socketUrl(roomApiUrl)) }
         try {
             val hello = withTimeout(requestTimeoutMillis) { LobbyProtocol.decode(socket.receive()) }
-            if (hello.type != "hello" || hello.protocolVersion != LobbyProtocol.VERSION)
+            if (hello.type != "hello" || hello.protocolVersion != LobbyProtocol.VERSION ||
+                hello.rulesScope != LobbyProtocol.ROOM_RULES_SCOPE)
                 throw LobbyConnectionException("PROTOCOL_MISMATCH","The room connection version does not match. Please try again later.")
             if (hello.gameServerUrl != current.gameServerUrl)
                 throw LobbyConnectionException("SERVER_MISMATCH","The invitation game server differs from this room.")
-            if (hello.rulesScope != LobbyProtocol.ROOM_RULES_SCOPE && hello.rulesHash != rulesHash())
-                throw LobbyConnectionException("RULES_MISMATCH","The room rules differ from this app. Update the app or server.")
             connection = socket
             reader = scope.launch {
                 try {

@@ -80,7 +80,6 @@ class LobbyMessage {
     var command: LobbyCommand? = null
     var room: LobbyRoom? = null
     var gameServerUrl = ""
-    var rulesHash = ""
     var rulesScope = ""
     var code = ""
     var message = ""
