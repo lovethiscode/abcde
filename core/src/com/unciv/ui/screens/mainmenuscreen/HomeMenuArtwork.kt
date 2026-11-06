@@ -16,9 +16,6 @@ internal class HomeMenuArtwork : Disposable {
     private val map = Texture(Gdx.files.internal("ExtraImages/MainMenuMap.png")).apply {
         setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
     }
-    private val icon = Texture(Gdx.files.internal("ExtraImages/LaunchMarkTransparent@3x.png")).apply {
-        setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
-    }
     private val scrim = Pixmap(256, 1, Pixmap.Format.RGBA8888).let { pixmap ->
         for (x in 0 until pixmap.width) {
             val position = x.toFloat() / (pixmap.width - 1)
@@ -29,8 +26,6 @@ internal class HomeMenuArtwork : Disposable {
         }
         Texture(pixmap).apply { setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear); pixmap.dispose() }
     }
-
-    fun icon() = Image(icon)
 
     fun cover(radius: Float) = Image(object : BaseDrawable() {
         override fun draw(batch: Batch, x: Float, y: Float, width: Float, height: Float) {
@@ -65,5 +60,5 @@ internal class HomeMenuArtwork : Disposable {
         }
     })
 
-    override fun dispose() { map.dispose(); icon.dispose(); scrim.dispose() }
+    override fun dispose() { map.dispose(); scrim.dispose() }
 }

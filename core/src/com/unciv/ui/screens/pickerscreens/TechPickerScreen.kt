@@ -86,6 +86,7 @@ class TechPickerScreen(
     private val nodes = linkedMapOf<String, Table>()
     private lateinit var tree: WidgetGroup
     private lateinit var treeScroll: ZoomableScrollPane
+    private var pendingTreeAnchor: Vector2? = null
     private var zoom = if (metrics.compact) .8f else 1f
     private var iconShader: ShaderProgram? = null
     private var initialized = false
@@ -176,7 +177,7 @@ class TechPickerScreen(
         val displayChanged = width != layoutDisplayWidth || height != layoutDisplayHeight
         layoutDisplayWidth = width
         layoutDisplayHeight = height
-        val anchor = if (initialized) treeAnchor() else null
+        val anchor = if (initialized) pendingTreeAnchor ?: treeAnchor() else null
         super.resize(width, height)
         if (!initialized || !changed) return
         // IME navigation-bar insets must not detach the focused field and hide the keyboard.
@@ -200,7 +201,8 @@ class TechPickerScreen(
         readingScroll?.let { readingOffset = it.scrollY / appearance.unit }; readingScroll = null
         appearance = makeStyle()
         metrics = TechnologyAtlasLayout(stage.width / appearance.unit, stage.height / appearance.unit)
-        build(anchor)
+        pendingTreeAnchor = anchor
+        build()
     }
 
     private fun treeAnchor(): Vector2 {
@@ -209,7 +211,7 @@ class TechPickerScreen(
         return view.getCenter(Vector2()).scl(1f / appearance.unit)
     }
 
-    private fun build(anchor: Vector2? = null) {
+    private fun build() {
         root.clearChildren()
         root.pad(u(if (metrics.compact) 6f else 10f), u(metrics.padding), u(if (metrics.compact) 6f else 12f), u(metrics.padding))
         buildHeader()
@@ -218,7 +220,6 @@ class TechPickerScreen(
         root.add(body).grow().minWidth(0f).minHeight(0f).row()
         showBody()
         root.validate()
-        if (anchor != null) Concurrency.runOnGLThread { centerAt(anchor.x * appearance.unit, anchor.y * appearance.unit) }
     }
 
     private fun buildHeader() {
@@ -352,7 +353,14 @@ class TechPickerScreen(
         mainView.add(buildEraStrip()).growX().height(u(52f)).row()
         val host = object : WidgetGroup() {
             init { addActor(treeScroll) }
-            override fun layout() { treeScroll.resizeViewport(Rectangle(0f, 0f, width, height)) }
+            override fun layout() {
+                treeScroll.resizeViewport(Rectangle(0f, 0f, width, height))
+                // An overlay detaches the graph. Restore its position after it has a visible viewport.
+                val anchor = pendingTreeAnchor ?: return
+                if (stage == null || width <= 0f || height <= 0f) return
+                pendingTreeAnchor = null
+                centerAt(u(anchor.x), u(anchor.y))
+            }
         }
         mainView.add(host).grow().minWidth(0f).minHeight(0f).row()
         if (metrics.stacked) mainView.add(buildSelectionPeek()).growX().row()

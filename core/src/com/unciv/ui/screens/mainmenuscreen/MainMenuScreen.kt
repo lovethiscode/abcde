@@ -84,6 +84,8 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
     private var backgroundMapExists = false
 
     companion object {
+        // Keep a single quick start in flight even if resizing recreates the menu.
+        private var quickstartJob: Job? = null
         const val mapFadeTime = 1.3f
         const val mapFirstFadeTime = 0.3f
         const val mapReplaceDelay = 20f
@@ -389,9 +391,9 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
     }
 
     private fun quickstartNewGame() {
-        ToastPopup(Constants.working, this)
+        if (quickstartJob?.isCompleted == false) return
         val errorText = "Cannot start game with the default new game parameters!"
-        Concurrency.run("QuickStart") {
+        quickstartJob = Concurrency.run("QuickStart") {
             val newGame: GameInfo
             // Can fail when starting the game...
             try {

@@ -33,7 +33,7 @@ import com.unciv.utils.Concurrency
 import com.unciv.utils.ONLINE_MULTIPLAYER_UNAVAILABLE
 import com.unciv.utils.launchOnGLThread
 
-/** Singleplayer-first iOS home. Existing destinations and keyboard shortcuts are preserved. */
+/** Singleplayer-first mobile home. Existing destinations and keyboard shortcuts are preserved. */
 internal class CampaignHomeMenu(
     private val screen: MainMenuScreen,
     private val resumeGame: () -> Unit,
@@ -130,25 +130,6 @@ internal class CampaignHomeMenu(
         val width = (layoutWidth - margin * 2f).coerceAtMost(px(1160f))
         val content = Table().top().pad(margin)
 
-        val header = Table()
-        val markWidth = px(if (!compact && (tabletPortrait || wideLandscape)) 48f else 38f)
-        val headingWidth = width - markWidth - px(10f) - touchSize
-        header.add(artwork.icon()).size(markWidth).padRight(px(10f))
-        val heading = Table()
-        heading.add(label("CivFront", TextRole.PageTitle)).width(headingWidth).left().row()
-        val version = game.displayBuildNumber?.let { "v${UncivGame.VERSION.text} ($it)" }
-            ?: "v${UncivGame.VERSION.text}"
-        heading.add(label(version, TextRole.Metadata, muted).apply { name = "ui-home-version" })
-            .width(headingWidth).left()
-        header.add(heading).width(headingWidth).left()
-        header.add(button("Options", KeyboardBinding.MainMenuOptions) { screen.openOptionsPopup() }.apply {
-            name = "ui-home-options"
-            style = Button.ButtonStyle(style).apply { up = homeStyle.outline(ExpeditionBlueTheme.background, ExpeditionBlueTheme.border) }
-            add(ImageGetter.getImage("OtherIcons/Options", gold)).size(px(22f))
-            onLongPress { screen.openOptionsPopup(withDebug = true) }
-        }).size(touchSize)
-        content.add(header).width(width).minHeight(maxOf(px(48f), touchSize)).padBottom(gap).row()
-
         val body = Table().top()
         val heroCell: Cell<Stack>
         if (landscape) {
@@ -171,8 +152,8 @@ internal class CampaignHomeMenu(
             .width(width).height(px(1f)).padTop(gap / 2f).padBottom(gap / 2f)
         if (landscape) dividerCell.colspan(3)
         body.row()
-        val toolsCell = body.add(tools(width, landscape || tabletPortrait)).width(width)
-        if (landscape) toolsCell.colspan(3)
+        val footerCell = body.add(footer(width, landscape || tabletPortrait)).width(width)
+        if (landscape) footerCell.colspan(3)
         content.add(body).width(width).growY()
         measureContent(content)
         val overflow = (content.prefHeight - layoutHeight).coerceAtLeast(0f)
@@ -380,16 +361,54 @@ internal class CampaignHomeMenu(
             add(label(text, TextRole.Control)).width(width - px(if (minimal) 40f else 48f)).left()
         }
 
-    private fun tools(width: Float, wide: Boolean): Table {
-        val table = Table()
-        val count = if (game.achievementsAvailable) 4 else 3
+    private fun footer(width: Float, wide: Boolean): Table {
         val gap = px(8f)
-        val minimumWidth = listOf("Civilopedia", "Mods", "Map editor")
+        val toolLabels = listOf("Civilopedia", "Mods", "Map editor")
             .let { if (game.achievementsAvailable) it + "Achievements" else it }
-            .maxOf { minimumLabelWidth(it) } + px(39f)
-        val columns = ((if (wide) count else 2) downTo 1).first {
-            (width - gap * (it - 1)) / it >= minimumWidth || it == 1
+        val minimumWidth = toolLabels.maxOf { minimumLabelWidth(it) } + px(39f)
+        val columns = ((if (wide) toolLabels.size else 2) downTo 1).first {
+            width >= minimumWidth * it + gap * (it - 1) || it == 1
         }
+        val version = game.displayBuildNumber?.let { "v${UncivGame.VERSION.text} ($it)" }
+            ?: "v${UncivGame.VERSION.text}"
+        val versionLabel = label(version, TextRole.Metadata, muted).apply {
+            name = "ui-home-version"
+            wrap = false
+        }
+        val versionWidth = versionLabel.prefWidth + px(2f)
+        val settingsWidth = versionWidth + gap + touchSize
+        val inlineToolsWidth = width - settingsWidth - gap * 2f
+        // Keep the version and settings alongside the tools only when doing so
+        // leaves the tools the same number of readable columns.
+        val inline = wide && inlineToolsWidth >= minimumWidth * columns + gap * (columns - 1)
+        val options = button("Options", KeyboardBinding.MainMenuOptions) { screen.openOptionsPopup() }.apply {
+            name = "ui-home-options"
+            style = Button.ButtonStyle(style).apply {
+                up = homeStyle.outline(ExpeditionBlueTheme.background, ExpeditionBlueTheme.border)
+            }
+            add(ImageGetter.getImage("OtherIcons/Options", gold)).size(px(22f))
+            onLongPress { screen.openOptionsPopup(withDebug = true) }
+        }
+        val detailsWidth = if (inline) settingsWidth else width
+        versionLabel.wrap = true
+        val details = Table().apply {
+            add(versionLabel).width(versionWidth.coerceAtMost((detailsWidth - touchSize - gap).coerceAtLeast(0f)))
+                .padRight(gap).expandX().left()
+            add(options).size(touchSize)
+        }
+        return Table().apply {
+            val toolsWidth = if (inline) inlineToolsWidth else width
+            add(tools(toolsWidth, columns, gap)).width(toolsWidth)
+            if (inline) add(details).width(detailsWidth).padLeft(gap * 2f).bottom()
+            else {
+                row()
+                add(details).width(detailsWidth).padTop(gap / 2f)
+            }
+        }
+    }
+
+    private fun tools(width: Float, columns: Int, gap: Float): Table {
+        val table = Table()
         val toolWidth = (width - gap * (columns - 1)) / columns
         var index = 0
         fun addTool(text: String, icon: String, binding: KeyboardBinding = KeyboardBinding.None,
