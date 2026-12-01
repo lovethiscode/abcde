@@ -13,9 +13,10 @@ import com.badlogic.gdx.scenes.scene2d.actions.Actions
 import com.badlogic.gdx.scenes.scene2d.ui.Button
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.unciv.UncivGame
-import com.unciv.logic.map.mapunit.MapUnit
+import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.models.UpgradeUnitAction
 import com.unciv.models.translations.tr
+import com.unciv.models.UnitActionType
 import com.unciv.ui.components.extensions.brighten
 import com.unciv.ui.components.extensions.disable
 import com.unciv.ui.components.input.keyShortcuts
@@ -35,6 +36,9 @@ import com.unciv.ui.screens.worldscreen.BattlefieldHud
 import com.unciv.ui.screens.worldscreen.BattlefieldGeometry
 import com.unciv.ui.components.widgets.UiNavigation
 import com.unciv.ui.components.extensions.setFontSize
+import com.unciv.view.MapUnitView
+import com.unciv.view.hasMovement
+import com.unciv.view.isMoving
 import yairm210.purity.annotations.Readonly
 
 class UnitActionsTable(val worldScreen: WorldScreen) : Table() {
@@ -71,13 +75,13 @@ class UnitActionsTable(val worldScreen: WorldScreen) : Table() {
         defaults().left().padLeft(padBetweenButtons).padBottom(padBetweenButtons)
     }
 
-    fun changePage(delta: Int, unit: MapUnit) {
+    fun changePage(delta: Int, unit: MapUnitView) {
         if (delta == 0 || numPages <= 1) return
         currentPage = (currentPage + delta) % numPages
         update(unit)
     }
 
-    fun update(unit: MapUnit?) {
+    fun update(unit: MapUnitView?) {
         val newUnitHash = unit?.hashCode() ?: 0
         var unitChanged = false
         if (shownForUnitHash != newUnitHash) {
@@ -154,15 +158,18 @@ class UnitActionsTable(val worldScreen: WorldScreen) : Table() {
         }
         for (unitAction in pageActionBuckets[currentPage]) {
             val button = getUnitActionButton(unit, unitAction)
-            val upgradeAction = unitAction.unitAction as? UpgradeUnitAction
-            if (upgradeAction != null) {
+            val upgradeActionView = unitAction.unitAction
+            val upgrade = if (upgradeActionView != null && upgradeActionView.type == UnitActionType.Upgrade) {
+                unit.getPossibleUpgrades().firstOrNull { it.upgradedUnit.name == upgradeActionView.id }
+            } else null
+            if (upgrade != null) {
                 // This is bound even when the button is disabled, but Actor.activate in ActivationExtensions will block any activation for disabled actors...
                 // But the menu is built to be useful even when you can't upgrade - so **hack** it to get the handler through.
                 // Works because our disable() extension also changes style, and because the normal click is ignored due to unitAction.action being null.
                 button.isDisabled = false
                 button.touchable = Touchable.enabled
                 button.addContextMenu {
-                    UnitUpgradeMenu(worldScreen.stage, button, worldScreen.selectedGameView.getMapUnitView(unit), upgradeAction.upgrade, enable = unitAction.action != null, callbackAfterAnimation = true) {
+                    UnitUpgradeMenu(worldScreen.stage, button, unit, upgrade, enable = unitAction.action != null, callbackAfterAnimation = true) {
                         worldScreen.shouldUpdate = true
                     }
                 }
@@ -205,7 +212,7 @@ class UnitActionsTable(val worldScreen: WorldScreen) : Table() {
     }
 
     /** Three stable common-command slots and one expansion; disabled actions keep their place. */
-    private fun updateBattlefield(unit: MapUnit) {
+    private fun updateBattlefield(unit: MapUnitView) {
         val actions = UiUnitActions.getUnitActions(unit).toList()
         fun first(vararg types: UiUnitActionType) = types.firstNotNullOfOrNull { type -> actions.firstOrNull { it.uiType == type } }
         val role = first(UiUnitActionType.ConstructImprovement, UiUnitActionType.FoundCity,
@@ -213,7 +220,7 @@ class UnitActionsTable(val worldScreen: WorldScreen) : Table() {
             UiUnitActionType.HurryResearch, UiUnitActionType.HurryWonder, UiUnitActionType.ConductTradeMission,
             UiUnitActionType.SetUp, UiUnitActionType.FortifyUntilHealed, UiUnitActionType.Fortify,
             UiUnitActionType.SleepUntilHealed, UiUnitActionType.Sleep)
-        val context = if (unit.cache.hasUniqueToBuildImprovements)
+        val context = if (unit.hasUnique(UniqueType.BuildImprovements))
             first(UiUnitActionType.StopAutomation, UiUnitActionType.Automate, UiUnitActionType.Repair)
         else first(UiUnitActionType.Promote, UiUnitActionType.StopMovement,
             UiUnitActionType.StopExploration, UiUnitActionType.Explore, UiUnitActionType.Upgrade)
@@ -273,7 +280,7 @@ class UnitActionsTable(val worldScreen: WorldScreen) : Table() {
     }
 
     /** An undimmed, button-anchored menu; its transparent input shield consumes dismissal taps. */
-    private fun openBattlefieldMenu(anchor: IconTextButton, unit: MapUnit, actions: List<UiUnitAction>) {
+    private fun openBattlefieldMenu(anchor: IconTextButton, unit: MapUnitView, actions: List<UiUnitAction>) {
         val gap = BattlefieldHud.points(4f)
         val touch = UiNavigation.minimumTouchSize()
         val safe = worldScreen.safeAreaBoundsInWorld()
@@ -359,7 +366,7 @@ class UnitActionsTable(val worldScreen: WorldScreen) : Table() {
         buttonsPerPage = (availableHeight / buttonHeight).toInt().coerceIn(minButtonsPerPage, maxButtonsPerPage)
     }
 
-    private fun getUnitActionButton(unit: MapUnit, unitAction: UiUnitAction): Button {
+    private fun getUnitActionButton(unit: MapUnitView, unitAction: UiUnitAction): Button {
         val artwork = unitAction.getIcon()
         val icon = if (BattlefieldHud.enabled) BattlefieldGeometry.icon(artwork) else artwork
         // If peripheral keyboard not detected, hotkeys will not be displayed
@@ -370,7 +377,7 @@ class UnitActionsTable(val worldScreen: WorldScreen) : Table() {
         actionButton.name = "ui-unit-action:${unitAction.uiType.name}"
         val upgradeAction = unitAction.unitAction as? UpgradeUnitAction
         if (upgradeAction != null) actionButton.name += ":${upgradeAction.unitToUpgradeTo.name}"
-        if (unitAction.uiType == UiUnitActionType.CreateImprovement) actionButton.name += ":${unitAction.unitAction?.actionKey}"
+        if (unitAction.uiType == UiUnitActionType.CreateImprovement) actionButton.name += ":${unitAction.unitAction?.id}"
         actionButton.labelCell.padTop(0f) // aligned with icon 
         if (BattlefieldHud.enabled) {
             BattlefieldGeometry.fitControl(actionButton, flat = true)
@@ -414,7 +421,7 @@ class UnitActionsTable(val worldScreen: WorldScreen) : Table() {
             actionButton.isDisabled = false
             actionButton.touchable = Touchable.enabled
             actionButton.addContextMenu {
-                UnitUpgradeMenu(worldScreen.stage, actionButton, worldScreen.selectedGameView.getMapUnitView(unit),
+                UnitUpgradeMenu(worldScreen.stage, actionButton, unit,
                     upgradeAction.upgrade, enable = unitAction.action != null, callbackAfterAnimation = true) {
                     worldScreen.shouldUpdate = true
                 }
@@ -423,7 +430,7 @@ class UnitActionsTable(val worldScreen: WorldScreen) : Table() {
         return actionButton
     }
 
-    private fun activateAction(unitAction: UiUnitAction, unit: MapUnit) {
+    private fun activateAction(unitAction: UiUnitAction, unit: MapUnitView) {
         battlefieldMenu?.close()
         battlefieldMenu = null
         val confirmation = unitAction.confirmation
@@ -431,24 +438,30 @@ class UnitActionsTable(val worldScreen: WorldScreen) : Table() {
             invokeAction(unitAction, unit)
             return
         }
+        val mapUnit = unit.getUnit()
         ConfirmPopup(worldScreen, confirmation.question, confirmation.confirmText,
             presentation = if (unitAction.uiType == UiUnitActionType.DisbandUnit) ConfirmPopup.Presentation(
                 "Disband [${unit.name}]?", "Unit action", "Disbanding removes this unit from the map.",
-                if (unit.currentTile.getOwner() == unit.civ) listOf("Gold received" to unit.baseUnit.getDisbandGold(unit.civ).toString()) else emptyList()
+                if (mapUnit.currentTile.getOwner() == mapUnit.civ) listOf("Gold received" to mapUnit.baseUnit.getDisbandGold(mapUnit.civ).toString()) else emptyList()
             ) else null) {
             invokeAction(unitAction, unit)
         }.open()
     }
 
-    private fun invokeAction(unitAction: UiUnitAction, unit: MapUnit) {
+    private fun invokeAction(unitAction: UiUnitAction, unit: MapUnitView) {
         unitAction.action!!.invoke()
         worldScreen.shouldUpdate = true
         // We keep the unit action/selection overlay from the previous unit open even when already selecting another unit
         // so you need less clicks/touches to do things, but once we do an action with the new unit, we want to close this
         // overlay, since the user definitely wants to interact with the new unit.
         worldScreen.mapHolder.removeUnitActionOverlay()
+        // Skip always moves on to the next unit, regardless of the "Auto Unit Cycle" setting
+        if (unitAction.uiType == UiUnitActionType.Skip && !unit.due) {
+            worldScreen.switchToNextUnit()
+            return
+        }
         if (!UncivGame.Current.settings.autoUnitCycle) return
-        if (unit.isDestroyed || 
+        if (unit.isDestroyed() || 
             unitAction.uiType.isSkippingToNextUnit && (!unit.isMoving() || !unit.hasMovement()))
             worldScreen.switchToNextUnit()
         else worldScreen.bottomUnitTable.shouldUpdate = true

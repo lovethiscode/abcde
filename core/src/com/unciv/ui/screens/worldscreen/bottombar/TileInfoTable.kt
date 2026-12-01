@@ -3,8 +3,11 @@ package com.unciv.ui.screens.worldscreen.bottombar
 import com.unciv.ui.components.fonts.TextRole
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.Batch
+import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
+import com.badlogic.gdx.scenes.scene2d.utils.DragListener
+import com.unciv.models.metadata.GameSettings
 import com.unciv.models.skins.ExpeditionBlueTheme
 import com.badlogic.gdx.utils.Align
 import com.unciv.ui.objectdescriptions.TileDescription
@@ -27,6 +30,8 @@ import kotlin.math.roundToInt
 
 class TileInfoTable(private val worldScreen: WorldScreen) : Table(BaseScreen.skin) {
     var civView: CivView = worldScreen.selectedGameView.civView
+    private var position by worldScreen.game.settings::tileInfoPosition
+    private val showMinimap by worldScreen.game.settings::showMinimap
     private var battlefieldWidth = 0f
     private var lastSelectedTile: TileView? = null
     internal val battlefieldHeader = Table(BaseScreen.skin).apply {
@@ -47,6 +52,7 @@ class TileInfoTable(private val worldScreen: WorldScreen) : Table(BaseScreen.ski
             tintColor = BaseScreen.skinStrings.skinConfig.baseColor.darken(0.5f)
         )
         battlefieldHeader.background = background
+        if (!BattlefieldHud.enabled) addListener(MoveDragListener())
     }
 
     internal fun updateTileTable(selectedTileView: TileView?) {
@@ -160,5 +166,46 @@ class TileInfoTable(private val worldScreen: WorldScreen) : Table(BaseScreen.ski
         return table
     }
 
+    internal fun setPosition() {
+        val x: Float
+        val y: Float
+        val isBottom = position == GameSettings.WidgetPosition.Bottom
+        if (showMinimap) {
+            x = stage.width - (if (isBottom) worldScreen.minimapWrapper.width + 5f else 0f)
+            y = if (isBottom) 0f else worldScreen.minimapWrapper.height + 5f
+        } else {
+            x = stage.width
+            y = 0f
+        }
+        setPosition(x, y, Align.bottomRight)
+    }
+
+    internal fun getCoveredNotificationsBottom() = when {
+        position == GameSettings.WidgetPosition.Right -> height + y
+        showMinimap -> worldScreen.minimapWrapper.height
+        else -> height
+    }
+
     override fun draw(batch: Batch?, parentAlpha: Float) = super.draw(batch, parentAlpha)
+
+    private inner class MoveDragListener : DragListener() {
+        private var dragged = false
+        override fun touchDragged(event: InputEvent, x: Float, y: Float, pointer: Int) {
+            super.touchDragged(event, x, y, pointer)
+            if (!isDragging) return
+            dragged = true
+            this@TileInfoTable.setPosition(event.stageX, event.stageY, Align.center)
+        }
+        override fun touchUp(event: InputEvent, x: Float, y: Float, pointer: Int, button: Int) {
+            if (dragged) event.stop()
+            super.touchUp(event, x, y, pointer, button)
+            if (dragged) {
+                position = if (event.stageY > stage.width - event.stageX) GameSettings.WidgetPosition.Right
+                    else GameSettings.WidgetPosition.Bottom
+                setPosition()
+                worldScreen.shouldUpdate = true  // full update so the notification scroll can adapt
+                dragged = false
+            }
+        }
+    }
 }

@@ -120,6 +120,7 @@ class ChatButton(val worldScreen: WorldScreen) : IconTextButton(
         }
 
         isVisible = if (
+            UncivGame.Current.platformCapabilities.onlineMultiplayer &&
             worldScreen.gameInfo.gameParameters.isOnlineMultiplayer &&
             multiplayer.multiplayerServer.getFeatureSet().chatVersion > 0
         ) {

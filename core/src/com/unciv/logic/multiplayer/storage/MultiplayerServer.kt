@@ -1,8 +1,11 @@
 package com.unciv.logic.multiplayer.storage
 
 import com.unciv.Constants
+import com.badlogic.gdx.utils.SerializationException
 import com.unciv.UncivGame
 import com.unciv.json.json
+import com.unciv.logic.BackwardCompatibility.migrateCivID
+import com.unciv.logic.files.FileConversions
 import com.unciv.logic.GameInfo
 import com.unciv.logic.GameInfoPreview
 import com.unciv.logic.files.UncivFiles
@@ -218,7 +221,10 @@ class MultiplayerServer(
     suspend fun tryDownloadGamePreview(gameId: String): GameInfoPreview {
         val serverUrl = getValidatedServerUrl()
         val zippedGameInfo = fileStorage(serverUrl).loadFileData("${gameId}_Preview")
-        val gameInfoPreview = UncivFiles.gameInfoPreviewFromString(zippedGameInfo)
+        val gameInfoPreview = FileConversions.readJson(
+            zippedGameInfo.byteInputStream(Charsets.UTF_8), GameInfoPreview::class.java
+        ) ?: throw SerializationException("Empty game preview for $gameId")
+        gameInfoPreview.migrateCivID()
         if (gameInfoPreview.gameId != gameId) {
             throw MultiplayerNetworkException(MultiplayerNetworkError.INVALID_RESPONSE)
         }

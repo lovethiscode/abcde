@@ -434,13 +434,14 @@ class CityStateDiplomacyTable(private val diplomacyScreen: DiplomacyScreen) {
         diplomacyTable.add("Tribute Willingness".toLabel(TextRole.Body)).row()
         val modifierTable = Table()
         val tributeModifiers = otherCiv.cityStateFunctions.getTributeModifiers(viewingCiv, requireWholeList = true)
+        val goldWillingness = tributeModifiers.values.sum()
         for (item in tributeModifiers) {
             val color = if (item.value >= 0) Color.GREEN else Color.RED
             modifierTable.add(item.key.toLabel(fontColor = color, role = TextRole.Body))
             modifierTable.add(item.value.tr().toLabel(fontColor = color, role = TextRole.Body)).row()
         }
         modifierTable.add("Sum:".toLabel(TextRole.Body))
-        modifierTable.add(tributeModifiers.values.sum().toLabel(TextRole.Body)).row()
+        modifierTable.add(goldWillingness.toLabel(TextRole.Body)).row()
         diplomacyTable.add(modifierTable).row()
         diplomacyTable.add("At least 0 to take gold, at least 30 and size 4 city for worker".toLabel(TextRole.Body)).row()
         diplomacyTable.addSeparator()
@@ -451,7 +452,7 @@ class CityStateDiplomacyTable(private val diplomacyScreen: DiplomacyScreen) {
             diplomacyScreen.updateRightSide(otherCiv)
         }
         diplomacyTable.add(demandGoldButton).row()
-        if (otherCiv.cityStateFunctions.getTributeWillingness(viewingCiv, demandingWorker = false) < 0)   demandGoldButton.disable()
+        if (goldWillingness < 0) demandGoldButton.disable()
 
         val demandWorkerButton = "Take worker (-50 Influence)".toTextButton()
         demandWorkerButton.onClick {

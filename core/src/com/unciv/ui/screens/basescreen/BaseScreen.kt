@@ -356,7 +356,7 @@ abstract class BaseScreen(private val useFullScreenLayout: Boolean = false) : Sc
      *  - Note: At the time of wrinting, this was the ***only*** CivilopediaScreen constructor call outside itself
      */
     fun openCivilopedia(ruleset: Ruleset, link: String = "") {
-        game.pushScreen{ CivilopediaScreen(ruleset, link = link) }
+        game.pushScreen { CivilopediaScreen(ruleset, link = link) }
     }
 }
 

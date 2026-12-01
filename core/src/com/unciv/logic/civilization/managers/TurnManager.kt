@@ -1,6 +1,7 @@
 package com.unciv.logic.civilization.managers
 
 import com.unciv.logic.achievements.AchievementTracker
+import com.unciv.models.metadata.GameSettings
 import com.unciv.view.GameView
 import com.unciv.UncivGame
 import com.unciv.logic.VictoryData
@@ -104,7 +105,7 @@ class TurnManager(val civInfo: Civilization) {
         val promotableUnits = civInfo.units.getCivUnits()
             .filter { it.promotions.canBePromoted() }
             .toList()
-        if (UncivGame.Current.settings.automatedUnitsChoosePromotions) {
+        if (UncivGame.Current.settings.automaticPromotions == GameSettings.AutomaticPromotions.ForAllUnits) {
             val gameView = GameView(civInfo.gameInfo, civInfo)
             for (unit in promotableUnits) NextTurnAutomation.applyPromotions(gameView.getMapUnitView(unit))
         } else if (promotableUnits.size <= 3) {
@@ -168,6 +169,7 @@ class TurnManager(val civInfo: Civilization) {
     private fun handleDiplomaticVictoryFlags() {
         if (civInfo.flagsCountdown[CivFlags.ShouldResetDiplomaticVotes.name] == 0) {
             civInfo.gameInfo.diplomaticVictoryVotesCast.clear()
+            civInfo.gameInfo.diplomaticVictoryVotesProcessed = false
             civInfo.removeFlag(CivFlags.ShowDiplomaticVotingResults.name)
             civInfo.removeFlag(CivFlags.ShouldResetDiplomaticVotes.name)
         }

@@ -18,7 +18,6 @@ import com.unciv.logic.map.HexCoord
 import com.unciv.models.metadata.BaseRuleset
 import com.unciv.models.metadata.GameSettings
 import com.unciv.models.metadata.GameSettings.ScreenSize
-import com.unciv.models.metadata.ModCategories
 import com.unciv.models.ruleset.RulesetCache
 import com.unciv.models.translations.TranslationFileWriter
 import com.unciv.models.translations.tr
@@ -32,7 +31,6 @@ import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.components.extensions.toTextButton
 import com.unciv.ui.components.fonts.FontFamilyData
 import com.unciv.ui.components.fonts.Fonts
-import com.unciv.ui.components.fonts.ModFonts
 import com.unciv.ui.components.input.ActivationTypes
 import com.unciv.ui.components.input.ActorAttachments
 import com.unciv.ui.components.input.keyShortcuts
@@ -89,7 +87,6 @@ internal class AdvancedTab(
             addCheckbox("Enable experimental A* pathing", settings::useAStarPathfinding)
             if (game.platformCapabilities.onlineMultiplayer) addSetUserId()
             addTranslationGeneration()
-            if (game.platformCapabilities.onlineModManagement) addUpdateModCategories()
             addScreenhotGeneration()
         }
 
@@ -174,7 +171,7 @@ internal class AdvancedTab(
             emit(FontFamilyData.default)
             // List mod fonts
             if (Gdx.app.type != Application.ApplicationType.Android || Gdx.app.version >= 26)
-                emitAll(ModFonts.scan(UncivGame.Current.files.getModsFolder()))
+                emitAll(Fonts.fontImplementation.getModFonts(UncivGame.Current.files.getModsFolder()))
             // Add system fonts
             for (font in Fonts.getSystemFonts())
                 emit(font)
@@ -275,21 +272,6 @@ internal class AdvancedTab(
                 }
             }
         }
-    }
-
-    private fun Table.addUpdateModCategories() {
-        val updateModCategoriesButton = "Update Mod categories".toTextButton()
-        updateModCategoriesButton.onActivation {
-            updateModCategoriesButton.setText(Constants.working.tr())
-            Concurrency.run("GithubTopicQuery") {
-                val result = ModCategories.mergeOnline()
-                launchOnGLThread {
-                    updateModCategoriesButton.setText(result.tr())
-                }
-            }
-        }
-        add(updateModCategoriesButton).colspan(2).row()
-
     }
 
     private fun Table.addScreenhotGeneration() {

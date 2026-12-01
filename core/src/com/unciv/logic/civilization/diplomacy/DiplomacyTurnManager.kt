@@ -92,6 +92,15 @@ object DiplomacyTurnManager {
             val increment = getCityStateInfluenceRecovery()
             setInfluence(min(restingPoint, influence + increment))
         }
+        
+        if (civInfo.cityStateFunctions.getTributeWillingness(otherCiv) > 0
+            && otherCiv.hasUnique(UniqueType.CityStateInfluenceGainWhenAfraid)) {
+            var scaredInfluenceGain = 0.0f
+            otherCiv.forEachMatchingUnique(UniqueType.CityStateInfluenceGainWhenAfraid) {
+                    unique -> scaredInfluenceGain += unique.params[0].toFloat()
+            }
+            addInfluence(scaredInfluenceGain)
+        }
 
         if (!civInfo.isDefeated()) { // don't display city state relationship notifications when the city state is currently defeated
             val notificationActions = civInfo.cityStateFunctions.getNotificationActions()
@@ -302,6 +311,9 @@ object DiplomacyTurnManager {
         revertToZero(DiplomaticModifiers.DenouncedOurEnemies, 1 / 4f)
         revertToZero(DiplomaticModifiers.Denunciation, 1 / 8f) // That's personal, it'll take a long time to fade
         revertToZero(DiplomaticModifiers.SpiedOnUs, 1 / 4f)
+        // Temporary: clamps StoleOurAlly in games saved before the -100f cap. Remove in a few months.
+        if (getModifier(DiplomaticModifiers.StoleOurAlly) < -100f)
+            setModifier(DiplomaticModifiers.StoleOurAlly, -100f)
         revertToZero(DiplomaticModifiers.StoleOurAlly, 1 / 2f) // Fair enough, don't like it but not directly against us per se
 
         // Positives
@@ -341,7 +353,8 @@ object DiplomacyTurnManager {
 
         if (!otherCiv.isCityState) return
 
-        if (isRelationshipLevelLT(RelationshipLevel.Friend)) {
+        // Only a major can be a city-state's patron: friendly city-states must not gift each other units
+        if (!civInfo.isMajorCiv || isRelationshipLevelLT(RelationshipLevel.Friend)) {
             if (hasFlag(DiplomacyFlags.ProvideMilitaryUnit))
                 removeFlag(DiplomacyFlags.ProvideMilitaryUnit)
             return

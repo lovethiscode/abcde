@@ -41,12 +41,26 @@ object FileConversions {
 
     /** Reads [file] as JSON of [type], transparently gunzip+base64-decoding it if that's how it was saved -
      *  otherwise (or if that fails), falls back to reading it as plain JSON text. */
-    fun <T> readJson(file: FileHandle, type: Class<T>): T? {
-        return file.read().use { input ->
+    fun <T> readJson(file: FileHandle, type: Class<T>): T? = readJson(file.read(), type)
+
+    /** Reads [input] as JSON of [type] without buffering the full text, transparently gunzip+base64-decoding it
+     *  if that's how it was sent - otherwise (or if that fails), falls back to reading it as plain JSON text.
+     *  Closes [input]. */
+    fun <T> readJson(input: InputStream, type: Class<T>): T? {
+        return input.buffered().use { buffered ->
+            // The Problem: If we're reading from e.g. http, and we only get the bytes once,
+            //  then if we try to deserialize it one way and it's the wrong way, we lost the bytes!
+            // Solution: Keep the initial bytes in the buffer (hence the above .buffered())  so that if we get an exception from parsing
+            //  we can "rollback" (buffered.reset()) and try again with the other parsing.
+            // We first try the gzip-base64 decode - this is fine because we can usually tell within the header if it's right or wrong.
+            // If we encounter a problem later on, it's probably not a "this isn't a gzip", but a "this is a malformed gzip",
+            //   which we can't fix anyway
+            buffered.mark(1024) // "Keep this many in the buffer before resetting". Enough for the base64-encoded gzip header, which is all that's consumed before failure is detected
             val reader = try {
-                unzippedInputStream(input).reader(Charsets.UTF_8)
+                unzippedInputStream(buffered).reader(Charsets.UTF_8)
             } catch (ex: Exception) {
-                file.reader(Charsets.UTF_8.name())
+                buffered.reset()
+                buffered.reader(Charsets.UTF_8)
             }
             reader.use { json().fromJson(type, it) }
         }

@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.actions.Actions
 import com.unciv.GUI
+import com.unciv.UncivGame
 import com.unciv.models.metadata.GameSettings
 import com.unciv.models.metadata.GameSettings.ScreenSize
 import com.unciv.models.skins.SkinCache
@@ -23,6 +24,7 @@ import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.popups.ConfirmPopup
 import com.unciv.ui.screens.basescreen.TextureArraySpriteBatch
 import com.unciv.ui.screens.worldscreen.NotificationsScroll
+import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.unciv.utils.Display
 import com.unciv.utils.ScreenMode
 import com.unciv.utils.ScreenOrientation
@@ -72,6 +74,13 @@ internal class DisplayTab(
             addCheckbox("Never close popups by clicking outside", settings::forbidPopupClickBehindToClose)
             addCheckbox("Use circles to indicate movable tiles", settings::useCirclesToIndicateMovableTiles, updateWorld = true)
             addPediaUnitArtSizeSlider()
+            if (!com.unciv.ui.screens.worldscreen.BattlefieldHud.enabled) {
+                addSelectBox("Tile info pane position", settings::tileInfoPosition, GameSettings.WidgetPosition.entries) { _, _ ->
+                    GUI.getWorldScreenIfActive()?.shouldUpdate = true
+                }
+                add("You can also drag the Tile info pane between its two positions.".toLabel(TextRole.Supporting)
+                    .apply { wrap = true }).colspan(2).growX().minWidth(0f).row()
+            }
         }
         section("Visual Hints", opened = false) {
             addCheckbox("Show unit movement arrows", settings::showUnitMovements, updateWorld = true)
@@ -108,7 +117,8 @@ internal class DisplayTab(
 
             val maxTextureUnitsText =
                 try {
-                    val maxTextureUnits = TextureArraySpriteBatch().maxTextureUnits
+                    val probe = TextureArraySpriteBatch()
+                    val maxTextureUnits = try { probe.maxTextureUnits } finally { probe.dispose() }
                     "Max texture units: $maxTextureUnits"
                 } catch (e: Exception) { "Error creating TextureArraySpriteBatch" }
 

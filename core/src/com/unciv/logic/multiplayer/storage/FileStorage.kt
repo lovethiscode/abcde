@@ -57,6 +57,7 @@ interface FileStorage {
      */
     suspend fun saveFileData(fileName: String, data: String)
     /**
+     * Returns the file contents.
      * @throws FileStorageRateLimitReached if the file storage backend can't handle any additional actions for a time
      * @throws FileNotFoundException if the file can't be found
      */

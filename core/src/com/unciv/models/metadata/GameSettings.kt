@@ -55,9 +55,16 @@ class GameSettings {
     var notificationScroll: String = NotificationsScroll.UserSetting.default().name
     var showMinimap = true
     var showTutorials = true
-    // There have no UI other than the "Reset tutorials" button:
+    // These have no UI other than the "Reset tutorials" button:
     var tutorialsShown = HashSet<String>()
     var tutorialTasksCompleted = HashSet<String>()
+
+    enum class AutomaticPromotions(private val label: String) {
+        ForAllUnits("For all units"),
+        ForAutomatedUnits("For automated units"),
+        Off("Off");
+        override fun toString() = label.tr()
+    }
 
     enum class LongPressIndicatorSetting {
         Default, Off, On, Debug; // Debug only offered on Debug page of Options
@@ -75,6 +82,15 @@ class GameSettings {
     var useCirclesToIndicateMovableTiles = false
     /** Size of automatic display of UnitSet art in Civilopedia - 0 to disable */
     var pediaUnitArtSize = 0f
+
+    enum class WidgetPosition(private val label: String) {
+        /** Right, above minimap */ Right("Right, above minimap"),
+        /** Bottom, left of minimap */ Bottom("Bottom, left of minimap");
+        override fun toString() = label.tr()
+    }
+    /** Where the Tile info pane sits: [WidgetPosition.Right] or [WidgetPosition.Bottom] */
+    // also controlled by dragging the tile info pane
+    var tileInfoPosition: WidgetPosition = WidgetPosition.Right
 
     //// Visual Hints
     var showUnitMovements = false
@@ -119,7 +135,9 @@ class GameSettings {
     var stopAutomatedWorkersRemoveVegetation = false
     var automatedUnitsMoveOnTurnStart = false
     var automatedUnitsCanUpgrade = false
+    /** Superseded by [automaticPromotions], retained for migration purposes */
     var automatedUnitsChoosePromotions = false
+    var automaticPromotions = AutomaticPromotions.Off
     var citiesAutoBombardAtEndOfTurn = false
     var autoAssignSpecialistsInNewCities = true
 

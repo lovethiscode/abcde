@@ -134,8 +134,8 @@ interface PlatformSpecific {
     /** If the OS localizes all error messages, this should provide a lookup */
     fun getSystemErrorMessage(errorCode: Int): String? = null
 
-    /** Returns the number of garbage collections observed, when exposed by the platform. */
-    fun getGcCount(): Int = 0
+    /** Completed garbage collections, or null when the platform does not expose this metric. */
+    fun getGcCount(): Int? = null
 
     /** Get system locale, on Android 13+ app-specific locale */
     fun getDefaultLocale(): Locale = Locale.getDefault()

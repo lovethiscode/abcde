@@ -34,7 +34,7 @@ internal class LanguageTab(
             val source = Table()
             val tables = source.addLanguageTables(optionsPopup.tabs.prefWidth - 48f)
             add("Current language".toLabel(OptionsPopupStyle.muted, OptionsPopupStyle.fontSize(TextRole.Supporting))).left().pad(OptionsPopupStyle.points(8f)).row()
-            add((com.unciv.models.metadata.LocaleCode.find(settings.language)?.nativeName ?: settings.language)
+            add((com.unciv.models.metadata.LocaleCode.find(settings.language)?.endonym ?: settings.language)
                 .toLabel(OptionsPopupStyle.accent, OptionsPopupStyle.fontSize(TextRole.Body))).left().pad(OptionsPopupStyle.points(8f)).row()
             search.style = TextField.TextFieldStyle(search.style).apply {
                 font = optionsPopup.contentFont
@@ -127,7 +127,7 @@ internal class LanguageTab(
         val query = search.text.trim().lowercase()
         val matches = languageTables.filter {
             val locale = LocaleCode.find(it.language)
-            query.isEmpty() || listOf(it.language.replace('_', ' '), locale?.nativeName.orEmpty(), locale?.languageTag.orEmpty())
+            query.isEmpty() || listOf(it.language.replace('_', ' '), locale?.endonym.orEmpty(), locale?.languageTag.orEmpty())
                 .any { name -> name.lowercase().contains(query) }
         }
         val columns = (optionsPopup.tabs.prefWidth / OptionsPopupStyle.points(250f)).toInt().coerceIn(1, 3)

@@ -10,6 +10,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.CheckBox
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
+import com.badlogic.gdx.scenes.scene2d.ui.TextField
 import com.badlogic.gdx.utils.Align
 import com.unciv.Constants
 import com.unciv.logic.MissingModsException
@@ -36,6 +37,7 @@ import com.unciv.ui.components.input.onActivation
 import com.unciv.ui.components.input.onChange
 import com.unciv.ui.components.widgets.AutoScrollPane
 import com.unciv.ui.components.widgets.UiNavigation
+import com.unciv.ui.components.widgets.UncivTextField
 import com.unciv.ui.popups.AnimatedMenuPopup
 import com.unciv.ui.popups.ConfirmPopup
 import com.unciv.ui.popups.LoadingPopup
@@ -51,7 +53,11 @@ import kotlinx.coroutines.CoroutineScope
 import java.util.Date
 import java.util.concurrent.ConcurrentHashMap
 
-class LoadGameScreen(private val initialSavePath: String? = null, initialDetails: Boolean = false) :
+class LoadGameScreen(
+    private val initialSavePath: String? = null,
+    initialDetails: Boolean = false,
+    initialSearch: String = "",
+) :
     PickerScreen(disableScroll = true), RecreateOnResize {
     // Layout uses dp/pt; the platform's minimum touch target is a separate constraint.
     private val ui = LoadGameScreenStyle(if (UiNavigation.isAndroid) UiTypography.unitsPerPoint(stage)
@@ -81,6 +87,13 @@ class LoadGameScreen(private val initialSavePath: String? = null, initialDetails
     private var statusSignature = ""
     private val managementActions = Table()
     private val listContent = Table()
+    private val searchRow = Table()
+    private var listedFiles = emptyList<FileHandle>()
+    private var hasAutosaves = false
+    private val saveSearch = UncivTextField("Search saves", initialSearch).apply {
+        name = "load-search"
+        style = TextField.TextFieldStyle(style).apply { font = UiTypography.controlFont(ui.unit) }
+    }
     private val savesList = LoadGameSaveList(ui)
     private val countLabel = ui.label("Local saves", TextRole.Supporting)
     private val showAutosavesCheckbox = CheckBox("Show autosaves".tr(), skin)
@@ -105,6 +118,7 @@ class LoadGameScreen(private val initialSavePath: String? = null, initialDetails
     }
 
     companion object : LoadOrSaveScreen.Helpers {
+        private const val searchMinSaves = 10
         private const val loadGame = "Load game"
         private const val loadFromCustomLocation = "Load from custom location"
         private const val loadFromClipboard = "Load copied data"
@@ -169,6 +183,7 @@ class LoadGameScreen(private val initialSavePath: String? = null, initialDetails
         showAutosavesCheckbox.keyShortcuts.add(KeyCharAndCode.ctrl('a')) { showAutosavesCheckbox.toggle() }
         descriptionLabel.setFontSize(ui.font(TextRole.Supporting)); descriptionLabel.wrap = true; descriptionLabel.color = ui.muted
         descriptionLabel.setText(""); errorLabel.isVisible = false
+        saveSearch.onChange { showListedFiles(selectedSave) }
         savesList.name = "load-save-list"
         savesList.onSelected = ::selectSave
         savesList.onDoubleSelected = { file ->
@@ -187,7 +202,7 @@ class LoadGameScreen(private val initialSavePath: String? = null, initialDetails
         }
     }
 
-    override fun recreate() = LoadGameScreen(selectedSave?.path(), showingDetails)
+    override fun recreate() = LoadGameScreen(selectedSave?.path(), showingDetails, saveSearch.text)
 
     private fun initLayout() {
         val actions = Table().apply {
@@ -215,6 +230,7 @@ class LoadGameScreen(private val initialSavePath: String? = null, initialDetails
             add(showAutosavesCheckbox).minHeight(touchSize).right()
         }
         savesPane.top().add(listHeader).growX().minWidth(0f).padBottom(ui.px(4f)).row()
+        savesPane.add(searchRow).growX().minWidth(0f).row()
         savesPane.add(listContent).grow().minWidth(0f).minHeight(0f)
         detailsPane.background = ui.surface(ui.panel, 16f)
         val inset = ui.px(if (wide) 28f else 20f)
@@ -256,18 +272,14 @@ class LoadGameScreen(private val initialSavePath: String? = null, initialDetails
                     Log.error("Could not list saves", error); emptyList()
                 }
                 val files = if (autosaves) allFiles else allFiles.filterNot { it.name().startsWith("Autosave") }
-                countLabel.setText("Local saves [${files.size}]".tr())
-                listContent.clear()
-                restoringFiles = true; savesList.setFiles(files, previous); restoringFiles = false
-                if (files.isEmpty()) {
-                    selectedSave = null; selectedPreview = null; ++selectionGeneration
-                    copySavedGameToClipboardButton.setLoadEnabled(false); deleteSaveButton.setLoadEnabled(false); updateReadButton()
-                    listContent.add(emptySaves(allFiles.isNotEmpty())).grow().minWidth(0f).minHeight(0f)
-                    showDetails()
-                } else {
-                    listContent.add(savesList).grow().minWidth(0f).minHeight(0f)
-                    root.validate(); savesList.scrollToSelection()
-                }
+                listedFiles = files
+                hasAutosaves = allFiles.isNotEmpty()
+                val showSearch = files.size > searchMinSaves
+                if (showSearch && !saveSearch.hasParent())
+                    searchRow.add(saveSearch).growX().minWidth(0f).minHeight(touchSize).padBottom(ui.px(4f))
+                else if (!showSearch && saveSearch.hasParent())
+                    searchRow.clearChildren()
+                showListedFiles(previous)
                 Concurrency.run("LoadGameRowPreviews") {
                     for (file in files) {
                         if (disposed || generation != listGeneration) break
@@ -280,6 +292,35 @@ class LoadGameScreen(private val initialSavePath: String? = null, initialDetails
                     }
                 }
             }
+        }
+    }
+
+    private fun showListedFiles(previous: FileHandle?) {
+        val terms = if (saveSearch.hasParent()) saveSearch.text.split(' ').filter { it.isNotBlank() } else emptyList()
+        val matches = listedFiles.filter { file -> terms.all { file.name().contains(it, ignoreCase = true) } }
+        countLabel.setText("Local saves [${matches.size}]".tr())
+        listContent.clear()
+        restoringFiles = true
+        savesList.setFiles(matches, previous)
+        restoringFiles = false
+        for (file in matches)
+            previews[LoadGameSaveKey.of(file)]?.let { savesList.updatePreview(file, it) }
+
+        if (matches.isEmpty()) {
+            selectedSave = null
+            selectedPreview = null
+            pendingLoad = null
+            ++selectionGeneration
+            copySavedGameToClipboardButton.setLoadEnabled(false)
+            deleteSaveButton.setLoadEnabled(false)
+            updateReadButton()
+            if (terms.isEmpty()) listContent.add(emptySaves(hasAutosaves)).grow().minWidth(0f).minHeight(0f)
+            else listContent.add(ui.label("No games in this filter", TextRole.Supporting, wrap = true)).growX().minWidth(0f)
+            showDetails()
+        } else {
+            listContent.add(savesList).grow().minWidth(0f).minHeight(0f)
+            root.validate()
+            savesList.scrollToSelection()
         }
     }
 

@@ -188,7 +188,7 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
         column1.add(quickstartTable).row()
 
         val newGameButton = getMenuButton("Singleplayer", "OtherIcons/New", KeyboardBinding.StartNewGame) {
-            game.pushScreen{ NewGameScreen() } 
+            game.pushScreen { NewGameScreen() }
         }
         column1.add(newGameButton).row()
 
@@ -197,7 +197,7 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
         }).row()
 
         val loadGameTable = getMenuButton("Load game", "OtherIcons/Load", KeyboardBinding.MainMenuLoad) {
-            game.pushScreen{ LoadGameScreen() }
+            game.pushScreen { LoadGameScreen() }
         }
         column1.add(loadGameTable).row()
 
@@ -215,7 +215,7 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
         column2.add(multiplayerTable).row()
 
         val mapEditorScreenTable = getMenuButton("Map editor", "OtherIcons/MapEditor", KeyboardBinding.MapEditor) {
-            game.pushScreen{ MapEditorScreen() }
+            game.pushScreen { MapEditorScreen() }
         }
         column2.add(mapEditorScreenTable).row()
 

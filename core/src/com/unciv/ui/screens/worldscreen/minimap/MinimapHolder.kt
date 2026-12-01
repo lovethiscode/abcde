@@ -1,6 +1,5 @@
 package com.unciv.ui.screens.worldscreen.minimap
 
-import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.math.Vector2
@@ -28,6 +27,7 @@ import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.worldscreen.BattlefieldHud
 import com.unciv.ui.components.widgets.UiNavigation
 import com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder
+import com.unciv.utils.Concurrency
 
 class MinimapHolder(val mapHolder: WorldMapHolder) : Table() {
     private val worldScreen = mapHolder.worldScreen
@@ -80,9 +80,9 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : Table() {
         improvementsImageButton
     )
 
-    private fun rebuildIfSizeChanged(civInfo: Civilization) {
+    private fun rebuildIfStale(civInfo: Civilization) {
         // For Spectator should not restrict minimap
-        val civ: Civilization? = civInfo.takeUnless { GUI.getWorldScreen().selectedGameView.spectatorMode }
+        val civ: Civilization? = civInfo.takeUnless { worldScreen.selectedGameView.spectatorMode }
         val newMinimapSize = if (battlefieldExpanded && ::minimap.isInitialized)
             minimap.getClosestMinimapSize(Vector2(battlefieldExpandedWidth, battlefieldExpandedHeight), touchInside = true)
         else worldScreen.game.settings.minimapSize
@@ -122,11 +122,9 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : Table() {
     }
 
     private fun rebuildAndUpdateMap(civInfo: Civilization?) {
-        InputDisabling.withInputDisabled {
-            rebuild(civInfo) // re-create views
-            civInfo?.let { minimap.update(it) } // update map
-            minimap.mapHolder.onViewportChanged() // update scroll position
-        }
+        rebuild(civInfo) // re-create views
+        civInfo?.let { minimap.update(it) } // update map
+        minimap.mapHolder.onViewportChanged() // update scroll position
     }
 
     private fun getMaximizeToggleButton(civInfo: Civilization?, alignment: Int): Actor {
@@ -231,7 +229,7 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : Table() {
     }
 
     fun update(civInfo: Civilization) {
-        rebuildIfSizeChanged(civInfo)
+        rebuildIfStale(civInfo)
         isVisible = if (BattlefieldHud.enabled) true else UncivGame.Current.settings.showMinimap
         if (isVisible) {
             minimap.update(civInfo)
@@ -266,7 +264,10 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : Table() {
             if (newMinimapSize == minimapSize) return
             
             minimapSize = newMinimapSize
-            rebuildAndUpdateMap(civInfo)
+            Concurrency.runOnGLThread {
+                // Can take a while, avoid ANR if it takes too long
+                rebuildAndUpdateMap(civInfo)
+            }
         }
         override fun touchUp(event: InputEvent, x: Float, y: Float, pointer: Int, button: Int) {
             super.touchUp(event, x, y, pointer, button)

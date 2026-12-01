@@ -153,8 +153,7 @@ interface IMediaFinder {
         override fun getInternalMediaNames(folder: FileHandle) = uncivSoundNames.asSequence() + unitAttackSounds
 
         protected companion object {
-            fun uncivSoundNames() = UncivSound.predefinedSounds.asSequence()
-                .map { it.fileName }
+            fun uncivSoundNames() = UncivSound.builtInSounds.asSequence().map { it.fileName }
 
             // Extract Unit attack sounds from the larger vanilla ruleset
             // Remember this replaces enumeration over *bundled* assets - not necessary for mods

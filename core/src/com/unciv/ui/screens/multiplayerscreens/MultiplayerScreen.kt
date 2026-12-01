@@ -923,7 +923,7 @@ class MultiplayerScreen : PickerScreen(disableScroll = true), RecreateOnResize {
     private fun createFriendsListButton(): TextButton {
         val btn = "Friends list".toTextButton()
         btn.onClick {
-            game.pushScreen{ ViewFriendsListScreen() }
+            game.pushScreen { ViewFriendsListScreen() }
         }
         return btn
     }

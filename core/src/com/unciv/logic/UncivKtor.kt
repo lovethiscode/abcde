@@ -2,7 +2,7 @@ package com.unciv.logic
 
 import com.unciv.UncivGame
 import io.ktor.client.*
-import io.ktor.client.engine.cio.*
+import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.*

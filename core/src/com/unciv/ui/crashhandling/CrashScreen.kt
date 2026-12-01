@@ -25,6 +25,7 @@ import com.unciv.ui.popups.Popup
 import com.unciv.ui.components.widgets.UiNavigation
 import com.unciv.ui.components.widgets.ExpanderTab
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.utils.Concurrency
 import com.unciv.utils.Log
 import java.io.PrintWriter
 import java.io.StringWriter

@@ -2,6 +2,8 @@ package com.unciv.ui.popups.options
 
 import com.badlogic.gdx.scenes.scene2d.ui.Cell
 import com.badlogic.gdx.scenes.scene2d.ui.Table
+import com.unciv.GUI
+import com.unciv.models.metadata.GameSettings
 
 internal class AutomationTab(
     optionsPopup: OptionsPopup

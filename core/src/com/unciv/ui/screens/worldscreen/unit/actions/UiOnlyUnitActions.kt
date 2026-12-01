@@ -10,9 +10,14 @@ import com.unciv.logic.map.mapunit.actions.UnitActionModifiers.getUseFrequency
 import com.unciv.logic.map.tile.RoadStatus
 import com.unciv.models.translations.tr
 import com.unciv.models.UnitActionConfirmation
+import com.unciv.models.metadata.GameSettings
 import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.ui.screens.pickerscreens.ImprovementPickerScreen
 import com.unciv.ui.screens.pickerscreens.PromotionPickerScreen
+import com.unciv.view.MapUnitView
+import com.unciv.view.hasMovement
+import com.unciv.view.isAirUnit
+import com.unciv.view.isMoving
 
 /**
  *  Actions offered as buttons that don't change the game by themselves, but only open some UI element
@@ -20,14 +25,17 @@ import com.unciv.ui.screens.pickerscreens.PromotionPickerScreen
  */
 object UiOnlyUnitActions {
 
-    fun getUnitActions(unit: MapUnit): Sequence<UiUnitAction> = sequenceOf(
-        getConstructImprovementAction(unit),
-        getConnectRoadAction(unit),
-        getPromoteAction(unit),
-        getShowUnitDestinationAction(unit),
-        getSwapAction(unit),
-        getDisbandAction(unit)
-    ).filterNotNull()
+    fun getUnitActions(unit: MapUnit): Sequence<UiUnitAction> {
+        val unitView = GUI.getWorldScreen().selectedGameView.getMapUnitView(unit)
+        return sequenceOf(
+            getConstructImprovementAction(unit),
+            getConnectRoadAction(unit),
+            getPromoteAction(unitView),
+            getShowUnitDestinationAction(unitView),
+            getSwapAction(unitView),
+            getDisbandAction(unit)
+        ).filterNotNull()
+    }
 
     private fun getDisbandAction(unit: MapUnit): UiUnitAction {
         val question = if (unit.currentTile.getOwner() == unit.civ)
@@ -44,31 +52,30 @@ object UiOnlyUnitActions {
         )
     }
 
-    private fun getPromoteAction(unit: MapUnit): UiUnitAction? {
-        if (!unit.promotions.canBePromoted()) return null
+    private fun getPromoteAction(unit: MapUnitView): UiUnitAction? {
+        if (!unit.canBePromoted()) return null
         // promotion does not consume movement points, but is not allowed if a unit has exhausted its movement or has attacked
         return UiUnitAction(UiUnitActionType.Promote,
             action = {
-                val unitView = GUI.getWorldScreen().selectedGameView.getMapUnitView(unit)
-                if (UncivGame.Current.settings.automatedUnitsChoosePromotions) {
-                    NextTurnAutomation.applyPromotions(unitView)
+                if (UncivGame.Current.settings.automaticPromotions == GameSettings.AutomaticPromotions.ForAllUnits) {
+                    NextTurnAutomation.applyPromotions(unit)
                 } else {
-                    UncivGame.Current.pushScreen { PromotionPickerScreen(unitView) }
+                    UncivGame.Current.pushScreen { PromotionPickerScreen(unit) }
                 }
             }.takeIf { unit.hasMovement() && unit.attacksThisTurn == 0 }
         )
     }
 
-    private fun getShowUnitDestinationAction(unit: MapUnit): UiUnitAction? {
+    private fun getShowUnitDestinationAction(unit: MapUnitView): UiUnitAction? {
         if (!unit.isMoving()) return null
         return UiUnitAction(UiUnitActionType.ShowUnitDestination) {
-            GUI.getMap().setCenterPosition(unit.getMovementDestination().position, true)
+            GUI.getMap().setCenterPosition(unit.getMovementDestination().position(), true)
         }
     }
 
-    private fun getSwapAction(unit: MapUnit): UiUnitAction? {
+    private fun getSwapAction(unit: MapUnitView): UiUnitAction? {
         // Air units cannot swap
-        if (unit.baseUnit.isAirUnit()) return null
+        if (unit.isAirUnit()) return null
         // Disable unit swapping if multiple units are selected. It would make little sense.
         // In principle, the unit swapping mode /will/ function with multiselect: it will simply
         // only consider the first selected unit, and ignore the other selections. However, it does
@@ -78,7 +85,7 @@ object UiOnlyUnitActions {
         val worldScreen = GUI.getWorldScreen()
         if (worldScreen.bottomUnitTable.selectedUnits.size > 1) return null
         // Only show the swap action if there is at least one possible swap movement
-        if (unit.movement.getUnitSwappableTiles().none()) return null
+        if (unit.getUnitSwappableTiles().isEmpty()) return null
         return UiUnitAction(
             uiType = UiUnitActionType.SwapUnits,
             isCurrentAction = worldScreen.bottomUnitTable.selectedUnitIsSwapping,
@@ -154,7 +161,7 @@ object UiOnlyUnitActions {
      *  - [first][Pair.first] - [UiUnitActionType.ShowAdditionalActions] (page forward)
      *  - [second][Pair.second] - [UiUnitActionType.HideAdditionalActions] (page back)
      */
-    internal fun getPagingActions(unit: MapUnit, actionsTable: UnitActionsTable): Pair<UiUnitAction, UiUnitAction> =
+    internal fun getPagingActions(unit: MapUnitView, actionsTable: UnitActionsTable): Pair<UiUnitAction, UiUnitAction> =
         UiUnitAction(UiUnitActionType.ShowAdditionalActions) { actionsTable.changePage(1, unit) } to
             UiUnitAction(UiUnitActionType.HideAdditionalActions) { actionsTable.changePage(-1, unit) }
 }

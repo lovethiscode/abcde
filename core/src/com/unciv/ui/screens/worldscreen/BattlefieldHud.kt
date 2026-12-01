@@ -335,7 +335,7 @@ internal class BattlefieldHud(private val world: WorldScreen) {
             val unit = world.bottomUnitTable
             actions.battlefieldWidth = contextWidth - points(4f)
             actions.battlefieldColumns = if (portrait) 4 else 2
-            actions.update(unit.selectedUnit?.getUnit())
+            actions.update(unit.selectedUnit)
             if (unit.selectedCity != null) actions.updateBattlefieldCity()
             unit.fitBattlefield(contextWidth)
             actions.setPosition(contextX + points(2f), contextY + points(2f))

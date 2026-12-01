@@ -82,7 +82,7 @@ class RenderEvent(
                 }
             }
 
-            for (choice in choices!!) addChoice(choice)
+            for (choice in choices) addChoice(choice)
         }
     }
 

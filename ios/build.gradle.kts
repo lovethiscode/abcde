@@ -117,7 +117,7 @@ extra["mainClassName"] = if (iosUiTestBuild)
 else
     providers.gradleProperty("iosMainClass").getOrElse("com.unciv.app.IOSLauncher")
 
-val expectedIosVersion = "4.22.14"
+val expectedIosVersion = com.unciv.build.BuildConfig.appVersion
 val expectedIosBundleId = "com.aishuati.unciv"
 val expectedIosAppName = "CivFront"
 val expectedIosMinimumVersion = "15.0"

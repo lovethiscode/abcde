@@ -89,12 +89,12 @@ class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScree
 
         policyScreenButton.add(ImageGetter.getImage("OtherIcons/Policies")).size(30f).pad(15f)
         policyButtonHolder.onActivation(binding = KeyboardBinding.SocialPolicies) {
-            game.pushScreen{ PolicyPickerScreen(worldScreen.selectedCiv, worldScreen.canChangeState) }
+            game.pushScreen { PolicyPickerScreen(worldScreen.selectedCiv, worldScreen.canChangeState) }
         }
 
         diplomacyButton.add(ImageGetter.getImage("OtherIcons/DiplomacyW")).size(30f).pad(15f)
         diplomacyButtonHolder.onActivation(binding = KeyboardBinding.Diplomacy) {
-            game.pushScreen{ DiplomacyScreen(worldScreen.selectedGameView.civView) }
+            game.pushScreen { DiplomacyScreen(worldScreen.selectedGameView.civView) }
         }
 
         if (game.gameInfo!!.isEspionageEnabled()) {
@@ -105,7 +105,7 @@ class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScree
                 if (worldScreen.bottomUnitTable.selectedSpy != null) {
                     worldScreen.bottomUnitTable.selectSpy(null)
                 }
-                game.pushScreen{ EspionageScreen(worldScreen.selectedCiv, worldScreen) }
+                game.pushScreen { EspionageScreen(worldScreen.selectedCiv, worldScreen) }
             }
         }
     }

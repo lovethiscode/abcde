@@ -24,7 +24,15 @@ class TradesOverviewTab(
     init {
         top()
         defaults().padBottom(pt(1f))
-        val diplomaciesWithPendingTrade = viewingPlayer.getCiv().diplomacy.values.filter { it.otherCiv.tradeRequests.any { it.requestingCiv == viewingPlayer.getCiv().civID } }
+        val diplomaciesWithPendingTrade = viewingPlayer.getCiv().diplomacy.values
+            .filter { it.otherCiv.tradeRequests
+                .any { trade -> trade.requestingCiv == viewingPlayer.getCiv().civID } }
+            // the pending trades that will be evaluated first are shown at the top:
+            // civs take their turns in list order, starting with the one after us
+            .sortedBy {
+                val civs = gameInfo.civilizations
+                (civs.indexOf(it.otherCiv) - civs.indexOf(viewingPlayer.getCiv())).mod(civs.size)
+            }
         if (diplomaciesWithPendingTrade.isNotEmpty())
             add("Pending trades".toLabel(fontSize = font(TextRole.Supporting))).left().padTop(pt(6f)).row()
         for (diplomacy in diplomaciesWithPendingTrade) {

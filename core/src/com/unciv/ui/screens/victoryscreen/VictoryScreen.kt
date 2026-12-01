@@ -416,7 +416,7 @@ class VictoryScreen private constructor(
         rightSideButton.onClick {
             val newGameSetupInfo = GameSetupInfo(gameInfo)
             newGameSetupInfo.mapParameters.reseed()
-            game.pushScreen{ NewGameScreen(newGameSetupInfo) }
+            game.pushScreen { NewGameScreen(newGameSetupInfo) }
         }
 
         pickerPane.useCloseButtonAsAction()

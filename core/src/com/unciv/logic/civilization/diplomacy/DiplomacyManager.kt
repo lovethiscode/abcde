@@ -344,11 +344,15 @@ class DiplomacyManager() : IsPartOfGameInfoSerialization {
                 comparesAs > 0 -> getInfluence() >= 30
                 else -> getInfluence().let { it >= 0 && it < 30 } && relationshipLevel() == level
             }
+            RelationshipLevel.Competitor ->
+                // Competitor lies between Afraid and Neutral, so this one needs the distinction
+                relationshipLevel().compareTo(level).sign == comparesAs
             else ->
-                // Outside the potentially expensive questions, do it the easy way
+                // Outside the potentially expensive questions, do it the easy way:
+                // Afraid and Neutral compare alike against every other level, so the tribute check is not needed.
                 // Except - Enum.compareTo does not behave quite like other compareTo's
                 // or like kotlinlang.org says, thus the `sign`
-                relationshipLevel().compareTo(level).sign == comparesAs
+                relationshipIgnoreAfraid().compareTo(level).sign == comparesAs
         }
     }
     /** @see compareRelationshipLevel */
@@ -723,9 +727,10 @@ class DiplomacyManager() : IsPartOfGameInfoSerialization {
     fun signDeclarationOfFriendship() {
         setModifier(DiplomaticModifiers.DeclarationOfFriendship, 35f)
         otherCivDiplomacy().setModifier(DiplomaticModifiers.DeclarationOfFriendship, 35f)
-        // before adjusting with game speed - consider side effects
-        setFlag(DiplomacyFlags.DeclarationOfFriendship, 30)
-        otherCivDiplomacy().setFlag(DiplomacyFlags.DeclarationOfFriendship, 30)
+        // Lasts as long as other diplomatic deals, so it scales with game speed like them
+        val duration = civInfo.gameInfo.speed.dealDuration
+        setFlag(DiplomacyFlags.DeclarationOfFriendship, duration)
+        otherCivDiplomacy().setFlag(DiplomacyFlags.DeclarationOfFriendship, duration)
 
         for (thirdCiv in getCommonKnownCivsWithSpectators()) {
             thirdCiv.addNotification("[${civInfo.civName}] and [${otherCiv.civName}] have signed a Declaration of Friendship!",

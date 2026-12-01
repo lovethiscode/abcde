@@ -3,10 +3,11 @@ package com.unciv.ui.screens
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.Texture
+import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.graphics.glutils.HdpiUtils
 import com.badlogic.gdx.scenes.scene2d.actions.Actions
-import com.unciv.ui.images.ImageWithCustomSize
+import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.unciv.ui.popups.popups
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.basescreen.SafeAreaViewport
@@ -21,7 +22,7 @@ class LoadingScreen(
 
     init {
         screenshot = takeScreenshot(previousScreen)
-        val image = ImageWithCustomSize(
+        val image = object : Image(
             TextureRegion(
                 screenshot,
                 0,
@@ -29,7 +30,17 @@ class LoadingScreen(
                 screenshot.width,
                 -screenshot.height
             )
-        )
+        ) {
+            override fun draw(batch: Batch, parentAlpha: Float) {
+                val wasBlendingEnabled = batch.isBlendingEnabled
+                batch.disableBlending()
+                try {
+                    super.draw(batch, parentAlpha)
+                } finally {
+                    if (wasBlendingEnabled) batch.enableBlending()
+                }
+            }
+        }
         // The capture includes the viewport's full drawing area, including unsafe screen edges.
         val bounds = (stage.viewport as SafeAreaViewport).drawingBounds
         image.setBounds(bounds.x, bounds.y, bounds.width, bounds.height)
@@ -58,8 +69,11 @@ class LoadingScreen(
             HdpiUtils.toBackBufferX(viewport.screenWidth),
             HdpiUtils.toBackBufferY(viewport.screenHeight)
         )
-        val screenshot = Texture(pixmap)
-        pixmap.dispose()
+        val screenshot = try {
+            Texture(pixmap)
+        } finally {
+            pixmap.dispose()
+        }
 
         if (previousScreen != null) {
             for (popup in previousScreen.popups) popup.isVisible = true

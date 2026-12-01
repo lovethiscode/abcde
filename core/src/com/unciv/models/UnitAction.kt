@@ -30,11 +30,13 @@ open class UnitAction(
     val associatedUnique: Unique? = null,
     /** If not null, the UI asks for confirmation before invoking [action] */
     val confirmation: UnitActionConfirmation? = null,
-    val actionKey: String = type.name,
+    /** Distinguishes between several actions of the same [type] - `null` for types that yield at most one action.
+     *  Stable between calls, so the view API can look the action up again by ([type], [id]) to invoke it. */
+    val id: String? = null,
     /** Action is Null if this unit *can* execute the action but *not right now* - it's embarked, out of moves, etc */
     action: (() -> Unit)? = null
 ) {
-    val action = AutomationPreview.wrapAction(type.name, action, actionKey)
+    val action = AutomationPreview.wrapAction(type.name, action, id ?: type.name)
 
     //TODO remove once sure they're unused
     override fun equals(other: Any?): Boolean {
@@ -68,7 +70,7 @@ class UpgradeUnitAction(
     title: String,
     val upgrade: PossibleUpgrade,
     action: (() -> Unit)?,
-) : UnitAction(UnitActionType.Upgrade, title, associatedUnique = upgrade.unique, action = action, actionKey = upgrade.upgradedUnit.name) {
+) : UnitAction(UnitActionType.Upgrade, title, associatedUnique = upgrade.unique, id = upgrade.upgradedUnit.name, action = action) {
     val unitToUpgradeTo: BaseUnit get() = upgrade.upgradedUnit
 }
 
@@ -120,5 +122,5 @@ enum class UnitActionType(val value: String) {
     EnhanceReligion("Enhance a Religion"),
     GiftUnit("Gift unit"),
     Skip("Skip turn"),
-    AddInCapital("Add in capital"),
+    AddInCapital("Add in capital")
 }

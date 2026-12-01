@@ -32,7 +32,8 @@ data class UncivSound(
         val Upgrade = UncivSound("upgrade")
         val Whoosh = UncivSound("whoosh")
 
-        internal val predefinedSounds = listOf(
+        /** Explicit registry keeps sound discovery independent of full Kotlin reflection. */
+        val builtInSounds = listOf(
             Bombard, Chimes, Choir, Click, Coin, Construction, Fire, Fortify,
             Notification1, Notification2, Paper, Policy, Promote, Setup, Silent,
             Slider, Swap, Upgrade, Whoosh

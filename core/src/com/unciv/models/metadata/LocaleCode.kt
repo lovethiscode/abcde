@@ -14,6 +14,10 @@ import yairm210.purity.annotations.Readonly
  *  - For languages without an easy predefined Locale, collation or numeric formats can be forced using [Unicode Extensions for BCP 47](https://www.unicode.org/reports/tr35/#Locale_Extension_Key_and_Type_Data).
  *
  *  @property name **Should** be the same as the translation file name with ' ', '_', '-', '(', ')' removed
+ *  @property endonym The language's name in that language itself, for display in the language picker.
+ *                    Fixed property of the language, not a translation: hardcoded, spelling per CLDR, first letter capitalized (except isiZulu).
+ *                    If we ever want to display exonyms as well (e.g. "Allemand"/"Französisch" would be the french exonym for german and vice versa),
+ *                    those would belong in the translation files.
  *  @property languageTag IETF BCP 47 language tag - see [forLanguageTag][Locale.forLanguageTag] or [Android reference][https://developer.android.com/reference/java/util/Locale#forLanguageTag(java.lang.String)]
  *                        Usually the ISO 639-1 code for the language, a dash, and the ISO 3166 code for the nation this is predominantly spoken in
  *  @property nativeName The language's own name, displayed without translation in language pickers.
@@ -22,7 +26,7 @@ import yairm210.purity.annotations.Readonly
  */
 enum class LocaleCode(
     val languageTag: String,
-    val nativeName: String,
+    val endonym: String,
     private val fastlaneFolder: String? = null,
     private val languageName: String? = null,
     val unused: Boolean = false
@@ -48,13 +52,13 @@ enum class LocaleCode(
     Galician("gl-ES", "Galego"),
     German("de-DE", "Deutsch"),
     Greek("el-GR", "Ελληνικά"),
-    Hindi("hi-IN", "हिंदी"),
+    Hindi("hi-IN", "हिन्दी"),
     Hungarian("hu-HU", "Magyar"),
     Indonesian("in-ID", "Bahasa Indonesia"),
     Italian("it-IT", "Italiano"),
     Japanese("ja-JP", "日本語"),
     Korean("ko-KR", "한국어"),
-    Latin("la-IT", "Lingua Latina"),
+    Latin("la-IT", "Latina"),
     Latvian("lv-LV", "Latviešu", unused = true),
     Lithuanian("lt-LT", "Lietuvių"),
     Malay("ms-MY", "Bahasa Melayu"),
@@ -63,19 +67,19 @@ enum class LocaleCode(
     Norwegian("no-NO", "Norsk"),
     NorwegianNynorsk("nn-NO", "Norsk nynorsk", unused = true),
     PersianPinglishDIN("fa-IR", "Fārsi (Pinglish-DIN)", languageName = "Persian_(Pinglish-DIN)"), // These might just fall back to default
-    PersianPinglishUN("fa-IR", "Fârsi (Pinglish-UN)", languageName = "Persian_(Pinglish-UN)"),
+    PersianPinglishUN("fa-IR", "Fārsi (Pinglish-UN)", languageName = "Persian_(Pinglish-UN)"),
     Polish("pl-PL", "Polski"),
     Portuguese("pt-PT", "Português (Portugal)"),
     Romanian("ro-RO", "Română"),
     Russian("ru-RU", "Русский"),
-    Rusyn("rue-SK-u-kr-cyrl-latn-digit", "Русиньскый", "rue"), // No specific locale exists, so use explicit cyrillic collation. Chose country with most speakers.
+    Rusyn("rue-SK-u-kr-cyrl-latn-digit", "Русиньскый", fastlaneFolder = "rue"), // No specific locale exists, so use explicit cyrillic collation. Chose country with most speakers.
     Serbian("sr-RS", "Српски", unused = true),
     SimplifiedChinese("zh-CN", "简体中文", languageName = "Simplified_Chinese"),
     Slovak("sk-SK", "Slovenčina", unused = true),
     Spanish("es-ES", "Español"),
     Swedish("sv-SE", "Svenska"),
-    Thai("th-TH", "ภาษาไทย"),
-    TokiPona("tok", "toki pona", languageName = "Toki_Pona"),
+    Thai("th-TH", "ไทย"),
+    TokiPona("tok", "Toki Pona", languageName = "Toki_Pona"),
     TraditionalChinese("zh-TW", "繁體中文", languageName = "Traditional_Chinese"),
     Turkish("tr-TR", "Türkçe"),
     Ukrainian("uk-UA", "Українська"),

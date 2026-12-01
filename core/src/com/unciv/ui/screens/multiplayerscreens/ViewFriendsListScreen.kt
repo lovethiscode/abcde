@@ -52,14 +52,14 @@ class ViewFriendsListScreen : PickerScreen() {
         rightSideGroup.fill()
 
         addFriendButton.onClick {
-            game.pushScreen{ AddFriendScreen() }
+            game.pushScreen { AddFriendScreen() }
         }
         if (UiNavigation.isMobile) addFriendButton.labelCell.minHeight(44f * unit)
         addFriendButton.setSize(maxOf(addFriendButton.prefWidth, 160f * unit), maxOf(addFriendButton.prefHeight, 44f * unit))
         rightSideGroup.addActor(addFriendButton)
 
         editFriendButton.onClick {
-            game.pushScreen{ EditFriendScreen(selectedFriend) }
+            game.pushScreen { EditFriendScreen(selectedFriend) }
             editFriendButton.disable()
         }
         if (UiNavigation.isMobile) editFriendButton.labelCell.minHeight(44f * unit)
