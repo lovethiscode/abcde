@@ -137,7 +137,9 @@ object TranslationCache {
         private val formatterPrototype: DecimalFormat
     ) {
         /** Per-thread formatter, seeded from [formatterPrototype]; avoids cloning on every [format]/[parse]/[reformat] call */
-        private val threadLocalFormatter = ThreadLocal.withInitial { formatterPrototype.clone() as DecimalFormat }
+        private val threadLocalFormatter = object : ThreadLocal<DecimalFormat>() {
+            override fun initialValue(): DecimalFormat = formatterPrototype.clone() as DecimalFormat
+        }
 
         /** Format [value] - uses a thread-local formatter without cloning every call */
         @Readonly

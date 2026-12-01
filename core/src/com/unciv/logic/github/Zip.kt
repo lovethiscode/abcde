@@ -4,6 +4,7 @@ import com.badlogic.gdx.files.FileHandle
 import com.unciv.utils.debug
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
+import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.util.zip.ZipEntry
@@ -54,41 +55,41 @@ object Zip {
         }
 
         val file = zipFile.file()
-        val zip = ZipFile(file)
-        //unzipDestination.mkdirs()
-        val zipFileEntries = zip.entries()
+        val destinationPath = unzipDestination.file().canonicalPath
+        val destinationPrefix = destinationPath.trimEnd(File.separatorChar) + File.separator
+        ZipFile(file).use { zip ->
+            val zipFileEntries = zip.entries()
 
-        // Process each entry
-        while (zipFileEntries.hasMoreElements()) {
-            // grab a zip file entry
-            val entry = zipFileEntries.nextElement() as ZipEntry
-            val currentEntry = entry.name
-            val destFile = unzipDestination.child(currentEntry)
-            val destinationParent = destFile.parent()
+            while (zipFileEntries.hasMoreElements()) {
+                // grab a zip file entry
+                val entry = zipFileEntries.nextElement() as ZipEntry
+                val currentEntry = entry.name
+                val destFile = unzipDestination.child(currentEntry)
+                val destinationParent = destFile.parent()
 
-            // Zip-slip guard: entry names like "../x" must not leave the destination folder
-            if (!destFile.file().canonicalFile.toPath().startsWith(unzipDestination.file().canonicalFile.toPath())) {
-                zip.close()
-                throw SecurityException("Zip entry escapes destination folder: $currentEntry")
-            }
+                // Zip-slip guard: entry names like "../x" must not leave the destination folder
+                val entryPath = destFile.file().canonicalPath
+                if (entryPath != destinationPath && !entryPath.startsWith(destinationPrefix)) {
+                    throw SecurityException("Zip entry escapes destination folder: $currentEntry")
+                }
 
-            // create the parent directory structure if needed
-            destinationParent.mkdirs()
-            if (!entry.isDirectory) {
-                streamCopy ( zip.getInputStream(entry), destFile)
-            }
-            // The new file has a current last modification time
-            // and not the  one stored in the archive - we could:
-            //  'destFile.file().setLastModified(entry.time)'
-            // but later handling will throw these away anyway,
-            // and GitHub sets all timestamps to the download time.
+                // create the parent directory structure if needed
+                destinationParent.mkdirs()
+                if (!entry.isDirectory) {
+                    streamCopy ( zip.getInputStream(entry), destFile)
+                }
+                // The new file has a current last modification time
+                // and not the  one stored in the archive - we could:
+                //  'destFile.file().setLastModified(entry.time)'
+                // but later handling will throw these away anyway,
+                // and GitHub sets all timestamps to the download time.
 
-            if (currentEntry.endsWith(".zip")) {
-                // found a zip file, try to open
-                extractFolder(destFile, destinationParent)
-                destFile.delete()
+                if (currentEntry.endsWith(".zip")) {
+                    // found a zip file, try to open
+                    extractFolder(destFile, destinationParent)
+                    destFile.delete()
+                }
             }
         }
-        zip.close() // Needed so we can delete the zip file later
     }
 }

@@ -573,6 +573,13 @@ class UncivFiles(
             return gameInfo
         }
 
+        fun gameInfoPreviewFromString(gameData: String): GameInfoPreview {
+            val preview = FileConversions.readJson(gameData.byteInputStream(Charsets.UTF_8), GameInfoPreview::class.java)
+                ?: throw SerializationException("Empty game preview")
+            preview.migrateCivID()
+            return preview
+        }
+
         /** Returns gzipped serialization of [game], optionally gzipped ([forceZip] overrides [saveZipped]) */
         fun gameInfoToString(game: GameInfo, forceZip: Boolean? = null, updateChecksum: Boolean = false): String {
             game.version = CompatibilityVersion.CURRENT_COMPATIBILITY_VERSION

@@ -44,7 +44,18 @@ data class UnitActionView(
     val isCurrentAction: Boolean,
     val confirmation: UnitActionConfirmation?,
     val priority: Float?
-)
+) {
+    // RoboVM lacks the static Boolean.hashCode(boolean) used by generated data class hashes.
+    override fun hashCode() = hashOf(
+        type.hashCode(),
+        id.hashCode(),
+        if (available) 1231 else 1237,
+        title.hashCode(),
+        if (isCurrentAction) 1231 else 1237,
+        confirmation.hashCode(),
+        priority.hashCode(),
+    )
+}
 
 /** View of a [MapUnit] from the perspective of [viewer] via [gameView]. */
 class MapUnitView internal constructor(

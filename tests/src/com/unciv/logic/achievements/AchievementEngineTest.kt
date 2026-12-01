@@ -290,7 +290,7 @@ class AchievementEngineTest(private val baseRuleset: com.unciv.models.metadata.B
         val names = listOf("Shock I", "Shock II", "Shock III", "Drill II", "Drill III")
         for (name in names.take(4)) unit.promotions.addPromotion(name)
         assertFalse("N31" in f.results())
-        unit.upgrade.performUpgrade(PossibleUpgrade(f.test.ruleset.units.getValue("Spearman"), null, false, UpgradeAvailability.AvailableForFree, 0, Counter()), isFree = true)
+        unit.upgrade.performUpgrade(PossibleUpgrade(f.test.ruleset.units.getValue("Spearman"), null, false, UpgradeAvailability.AvailableOnlyForFreeUpgrades, 0, Counter()), isFree = true)
         val upgraded = f.player.units.getUnitById(unit.id)!!
         upgraded.promotions.addPromotion(names.last())
         assertTrue("N31" in f.results())

@@ -240,7 +240,7 @@ class CivilWarCampaignTest {
     @Test fun `illegal upgrade is refused and normal identity replacement is not a loss`() {
         val g = game(); val u = g.getCurrentPlayerCivilization().units.getCivUnits().first { it.isMilitary() }
         val unitCount = u.civ.units.getCivUnits().count()
-        u.upgrade.performUpgrade(PossibleUpgrade(g.ruleset.units.getValue("Infantry"), null, false, UpgradeAvailability.AvailableForFree, 0, Counter()), true)
+        u.upgrade.performUpgrade(PossibleUpgrade(g.ruleset.units.getValue("Infantry"), null, false, UpgradeAvailability.AvailableOnlyForFreeUpgrades, 0, Counter()), true)
         assertEquals(unitCount, u.civ.units.getCivUnits().count())
         assertFalse(u.isDestroyed)
         u.destroy(preserveCampaignIdentity = true)
@@ -430,7 +430,7 @@ class CivilWarCampaignTest {
         assertNull(tile.improvement)
         assertTrue(tile.roadIsPillaged)
         val workerView = com.unciv.view.GameView(g, p).getMapUnitView(worker)
-        com.unciv.logic.automation.unit.WorkerAutomation(p, g.turns).automateWorkerAction(workerView, hashSetOf())
+        com.unciv.logic.automation.unit.WorkerAutomation(p, g.turns).automateWorkerAction(workerView, hashSetOf(), com.unciv.logic.automation.civilization.AutomationCache())
         assertEquals("Repair", tile.improvementInProgress)
         repeat(2) { UnitTurnManager(worker).endTurn() }
         assertFalse(tile.roadIsPillaged)
