@@ -320,7 +320,7 @@ val compileIosAppIcon by tasks.registering(Exec::class) {
     )
 }
 
-val expectedRoboVmApiVersion = "2.3.26"
+val expectedRoboVmApiVersion = rootProject.libs.versions.robovm.get()
 val expectedRoboVmApiModules = setOf("robovm-rt", "robovm-objc", "robovm-cocoatouch")
 val iosRuntimeClasspath = configurations.named("runtimeClasspath")
 val roboVmPlatformClasspath = providers.provider {

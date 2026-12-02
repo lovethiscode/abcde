@@ -7,7 +7,7 @@ kotlin = "2.4.20"
 coroutines = "1.10.2" # 1.11.0 causes IDEA profiler to break :( 
 
 gdx = "1.14.2"
-robovm = "2.3.26"
+robovm = "2.3.27"
 asm = "9.9"
 threetenbp = "1.7.1"
 discord = "v2.0.1"

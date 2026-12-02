@@ -17,7 +17,7 @@ repositories {
 }
 
 val upstreamVersion = "1.14.2"
-val roboVmVersion = "2.3.26"
+val roboVmVersion = rootProject.libs.versions.robovm.get()
 val upstreamSha256 = "1ab70904b754e17e7b20f5a00d693ed85dc32b439f74d32d04acc0a3ebc94ce4"
 val replacedClassPrefix = "com/badlogic/gdx/backends/iosrobovm/IOSApplication"
 val isReplacementClass: (String) -> Boolean = { name ->

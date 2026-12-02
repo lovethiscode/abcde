@@ -1,7 +1,7 @@
 # Unciv iOS
 
 This module ports the Unciv `4.21.14` compatibility baseline to iPhone and iPad
-with MobiVM `2.3.26` and libGDX `1.14.2`. The universal application is simulator
+with MobiVM `2.3.27` and libGDX `1.14.2`. The universal application is simulator
 first, full-screen and single-scene. Display settings offer Landscape (default),
 Portrait and Auto, plus an independent “Extend to fullscreen” preference
 (default off). When enabled, map content and controls can extend beyond safe
@@ -45,7 +45,7 @@ An installed Xcode iOS SDK and an Apple-silicon simulator are required.
 unsupported bytecode features in the `core`, `ios`, and repository-owned
 `ios-backend` main outputs. It also resolves class, method, field, and access-mode
 references in JDK and RoboVM platform namespaces against the pinned MobiVM
-`2.3.26` platform jars, using the iOS runtime classpath for supporting types. It
+`2.3.27` platform jars, using the iOS runtime classpath for supporting types. It
 does not audit bytecode inside other dependencies (including force-linked
 dependencies), compile Android or Desktop, run AOT, or inspect test bytecode.
 Force-link patterns are still checked for matches. The report is written to

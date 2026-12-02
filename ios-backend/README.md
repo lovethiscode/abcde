@@ -66,7 +66,7 @@ one implementation.
 ## Compatibility boundary
 
 - Minimum supported deployment target: iOS 15.0.
-- Compiled against RoboVM UIKit bindings 2.3.26.
+- Compiled against RoboVM UIKit bindings 2.3.27.
 - Existing launchers may continue extending `IOSApplication.Delegate` without
   source changes.
 - The backend intentionally supports one window scene. A later scene connection
