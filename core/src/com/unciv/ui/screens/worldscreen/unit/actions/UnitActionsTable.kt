@@ -256,13 +256,15 @@ class UnitActionsTable(val worldScreen: WorldScreen) : Table() {
             }
             buttons.add(more)
         }
-        // Wrap phrases between words, rather than forcing a word such as "Automate"
-        // or "improvement" into narrow fragments beside its icon.
+        // Measure the command at its actual font scale before choosing the grid.
+        // Wide commands get a full row rather than breaking a word beside the icon.
         val requiredWidth = buttons.filterIsInstance<IconTextButton>().maxOfOrNull { button ->
-            val wordWidth = button.label.text.split(Regex("\\s+")).maxOfOrNull { word ->
-                com.badlogic.gdx.graphics.g2d.GlyphLayout(button.label.style.font, word).width * button.label.fontScaleX
-            } ?: 0f
-            wordWidth + BattlefieldHud.points(27f)
+            val label = button.label
+            label.wrap = false
+            val textWidth = label.prefWidth
+            label.wrap = true
+            textWidth + button.iconCell.minWidth + button.iconCell.padLeft + button.iconCell.padRight +
+                button.labelCell.padLeft + button.labelCell.padRight + button.padLeft + button.padRight
         } ?: touch
         val maximumColumns = minOf(battlefieldColumns.coerceAtLeast(1), buttons.size,
             ((battlefieldWidth + gap) / (requiredWidth + gap)).toInt().coerceAtLeast(1))
