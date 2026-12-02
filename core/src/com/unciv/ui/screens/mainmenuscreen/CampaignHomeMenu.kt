@@ -363,8 +363,12 @@ internal class CampaignHomeMenu(
 
     private fun footer(width: Float, wide: Boolean): Table {
         val gap = px(8f)
-        val toolLabels = listOf("Civilopedia", "Mods", "Map editor")
-            .let { if (game.achievementsAvailable) it + "Achievements" else it }
+        val toolLabels = buildList {
+            add("Civilopedia")
+            add("Mods")
+            if (game.achievementsAvailable) add("Achievements")
+            add("Map editor")
+        }
         val minimumWidth = toolLabels.maxOf { minimumLabelWidth(it) } + px(39f)
         val columns = ((if (wide) toolLabels.size else 2) downTo 1).first {
             width >= minimumWidth * it + gap * (it - 1) || it == 1
@@ -378,9 +382,14 @@ internal class CampaignHomeMenu(
         val versionWidth = versionLabel.prefWidth + px(2f)
         val settingsWidth = versionWidth + gap + touchSize
         val inlineToolsWidth = width - settingsWidth - gap * 2f
-        // Keep the version and settings alongside the tools only when doing so
-        // leaves the tools the same number of readable columns.
-        val inline = wide && inlineToolsWidth >= minimumWidth * columns + gap * (columns - 1)
+        // Give each tool the width of its own caption. Reserving the longest
+        // caption for every tool pushes the version into a second row too early.
+        val inlineWidths = if (wide) toolLabels.map { text ->
+            val caption = label(text, TextRole.Control).apply { wrap = false }
+            maxOf(touchSize, caption.prefWidth + px(41f))
+        } else emptyList()
+        val inlineExtra = inlineToolsWidth - inlineWidths.sum() - gap * (toolLabels.size - 1)
+        val inline = wide && inlineExtra >= 0f
         val options = button("Options", KeyboardBinding.MainMenuOptions) { screen.openOptionsPopup() }.apply {
             name = "ui-home-options"
             style = Button.ButtonStyle(style).apply {
@@ -398,7 +407,9 @@ internal class CampaignHomeMenu(
         }
         return Table().apply {
             val toolsWidth = if (inline) inlineToolsWidth else width
-            add(tools(toolsWidth, columns, gap)).width(toolsWidth)
+            val toolWidths = if (inline) inlineWidths.map { it + inlineExtra / toolLabels.size }
+                else List(columns) { (width - gap * (columns - 1)) / columns }
+            add(tools(toolWidths, gap)).width(toolsWidth)
             if (inline) add(details).width(detailsWidth).padLeft(gap * 2f).bottom()
             else {
                 row()
@@ -407,12 +418,13 @@ internal class CampaignHomeMenu(
         }
     }
 
-    private fun tools(width: Float, columns: Int, gap: Float): Table {
+    private fun tools(columnWidths: List<Float>, gap: Float): Table {
         val table = Table()
-        val toolWidth = (width - gap * (columns - 1)) / columns
+        val columns = columnWidths.size
         var index = 0
         fun addTool(text: String, icon: String, binding: KeyboardBinding = KeyboardBinding.None,
                     action: () -> Unit): Button {
+            val toolWidth = columnWidths[index % columns]
             val tool = button(text, binding, action).apply {
                 name = "ui-home-${text.lowercase().replace(' ', '-')}"
                 style = Button.ButtonStyle(style).apply { up = null; over = homeStyle.surface(surface) }
