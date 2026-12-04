@@ -83,6 +83,7 @@ class TechPickerScreen(
     private val mainView = Table()
     private val detailsView = Table()
     private val eraButtons = linkedMapOf<String, TextButton>()
+    private lateinit var eraScroll: ScrollPane
     private val nodes = linkedMapOf<String, Table>()
     private lateinit var tree: WidgetGroup
     private lateinit var treeScroll: ZoomableScrollPane
@@ -242,7 +243,7 @@ class TechPickerScreen(
                 freeTechPick -> "[${civTech.freeTechs}] free technologies remaining".tr()
                 !GUI.isAllowedChangeState() -> "View only — research cannot be changed".tr()
                 current == null -> "No research selected".tr()
-                else -> current.name.tr(hideIcons = true) + " · " + "[${civTech.turnsToTech(current.name)}] turns".tr()
+                else -> current.name.tr(hideIcons = true) + " · " + turnsLabel(civTech.turnsToTech(current.name)).tr()
             }
             add(label(summary, TextRole.Supporting, appearance.muted).apply { setEllipsis(true) }).growX().minWidth(0f).left()
             if (current != null && !freeTechPick && GUI.isAllowedChangeState()) {
@@ -461,15 +462,24 @@ class TechPickerScreen(
         else -> appearance.muted
     }
     private fun nodeState(tech: Technology): String {
+        val canResearchNow = civTech.canBeResearched(tech.name)
+        val unavailable = civTech.isUnresearchable(tech)
         val state = when {
-            done(tech) -> "Researched".tr()
+            done(tech) -> return "Researched".tr()
             !freeTechPick && draft.firstOrNull() == tech.name -> "Researching".tr()
             !freeTechPick && tech.name in draft -> "{Queue} ${draft.indexOf(tech.name)+1}".tr()
-            civTech.canBeResearched(tech.name) -> "Available".tr()
-            civTech.isUnresearchable(tech) -> "Unavailable".tr()
+            unavailable -> return "Unavailable".tr()
+            canResearchNow -> "Available".tr()
             else -> "Requires prerequisites".tr()
         }
-        return if (done(tech)) state else "$state · ${"[${civTech.turnsToTech(tech.name)}] turns".tr()}"
+        val turns = if (canResearchNow || (!freeTechPick && tech.name in draft)) {
+            civTech.turnsToTech(tech.name)
+        } else {
+            val path = civTech.getRequiredTechsToDestination(tech).map { it.name }
+            if (path.isEmpty()) return "Unavailable".tr()
+            routeTurns(path)
+        }
+        return "$state · ${turnsLabel(turns).tr()}"
     }
     private fun decorateNode(node: Table, tech: Technology) {
         node.background = appearance.outline(
@@ -500,27 +510,40 @@ class TechPickerScreen(
                 activeEra = era
                 displayedTechs.firstOrNull { it.era() == era }?.let { centerOnTechnology(it) }
                 updateEraButtons()
+                revealActiveEra()
             }
             eraButtons[era] = b
             row.add(b)
         }
         updateEraButtons()
-        val scroll = ScrollPane(row, BaseScreen.skin).apply { setScrollingDisabled(false, true); setOverscroll(false, false); setFadeScrollBars(true) }
-        val bar = Table().apply {
+        eraScroll = ScrollPane(row, BaseScreen.skin).apply {
+            setScrollingDisabled(false, true)
+            setOverscroll(false, false)
+            setFadeScrollBars(true)
+            if (UiNavigation.isMobile) setFlingTime(0f)
+        }
+        return Table().apply {
             background = appearance.surface(appearance.background, 0f)
             if (!metrics.stacked) add(action("", "ui-tech-era-previous") { shiftEra(-1) }).size(u(44f))
-            add(scroll).growX().minWidth(0f)
+            add(eraScroll).growX().minWidth(0f)
             if (!metrics.stacked) add(action("", "ui-tech-era-next") { shiftEra(1) }).size(u(44f))
         }
-        Concurrency.runOnGLThread { eraButtons[activeEra]?.let { scroll.scrollTo(it.x,it.y,it.width,it.height,true,false); scroll.updateVisualScroll() } }
-        return bar
     }
     private fun updateEraButtons() { eraButtons.forEach { (era, button) -> button.style = appearance.buttonStyle(primary = era == activeEra) } }
+    private fun revealActiveEra() {
+        val button = eraButtons[activeEra] ?: return
+        if (eraScroll.stage == null) return
+        root.validate()
+        eraScroll.validate()
+        eraScroll.scrollTo(button.x, button.y, button.width, button.height, true, false)
+        eraScroll.updateVisualScroll()
+    }
     private fun shiftEra(delta: Int) {
         if (eras.isEmpty()) return
         activeEra = eras[(eras.indexOf(activeEra)+delta).coerceIn(0,eras.lastIndex)]
         displayedTechs.firstOrNull { it.era() == activeEra }?.let { centerOnTechnology(it) }
         updateEraButtons()
+        revealActiveEra()
     }
     private fun setZoom(value: Float) {
         treeScroll.validate()
@@ -569,6 +592,7 @@ class TechPickerScreen(
         nodes.forEach { (name,node) -> ruleset.technologies[name]?.let { decorateNode(node,it) } }
         updateEraButtons()
         refreshSelection()
+        revealActiveEra()
         if (center) centerOnTechnology(tech)
     }
     private fun refreshSelection() {
@@ -627,6 +651,7 @@ class TechPickerScreen(
             }
         }
         root.validate()
+        if (overlay == null) revealActiveEra()
     }
     private fun openOverlay(kind: String) {
         if (overlay == null) lastFocus = stage.keyboardFocus
@@ -781,7 +806,7 @@ class TechPickerScreen(
         val actions = Table().apply { pad(u(10f),u(12f),u(10f),u(12f)) }
         val block = researchBlock(tech)
         val path = if(block==null) civTech.getRequiredTechsToDestination(tech).map { it.name } else emptyList()
-        val message = block ?: if(freeTechPick) "No science cost" else "[${routeTurns(path)}] turns for the full route (including overflow)"
+        val message = block ?: if (freeTechPick) "No science cost" else routeEstimate(path)
         actions.add(label(message,TextRole.Supporting,if(block==null)appearance.muted else appearance.danger,true)).growX().colspan(2).padBottom(u(8f)).row()
         if (!freeTechPick) {
             val research = action("Research this route", "ui-tech-research", outlined=true) { previewResearch() }
@@ -836,6 +861,14 @@ class TechPickerScreen(
         val science = civInfo.stats.statsForNextTurn.science
         return if(remaining==0) "0" else if(science<=0f) Fonts.infinity.toString() else ceil(remaining/science.toDouble()).toInt().tr()
     }
+
+    private fun turnsLabel(turns: String) = if (turns == 1.tr()) "1 turn" else "[$turns] turns"
+
+    private fun routeEstimate(plan: List<String>): String {
+        val turns = routeTurns(plan)
+        return if (turns == 1.tr()) "1 turn for the full route (including overflow)"
+        else "[$turns] turns for the full route (including overflow)"
+    }
     private fun setPlan(tech: Technology, append: Boolean) {
         if(researchBlock(tech)!=null) return
         val path = civTech.getRequiredTechsToDestination(tech).map { it.name }
@@ -861,14 +894,14 @@ class TechPickerScreen(
                     addGoodSizedLabel(path.joinToString(" → ") { it.tr(hideIcons = true) }).row()
                     if (freeTechPick) addGoodSizedLabel("No science cost").row()
                     else {
-                        addFactRow("Estimated time", "[${routeTurns(path)}] turns")
+                        addFactRow("Estimated time", turnsLabel(routeTurns(path)))
                         addGoodSizedLabel("Overflow science is included; research speed can change the estimate.",
                             size = UiTypography.size(TextRole.Supporting, popupUnit)).row()
                     }
                 } else {
                     addGoodSizedLabel((if(freeTechPick) "Get free technology" else "Research this route").tr()+" · "+tech.name.tr(hideIcons = true)).row()
                     if(!freeTechPick) addGoodSizedLabel(path.joinToString(" → ") { it.tr(hideIcons = true) }+"\n"+
-                        "[${routeTurns(path)}] turns for the full route (including overflow)".tr()).row()
+                        routeEstimate(path).tr()).row()
                 }
             }
         }
@@ -961,13 +994,13 @@ class TechPickerScreen(
         background = appearance.surface(appearance.panel,12f)
         pad(u(16f))
         add(overlayHeader("Research queue")).growX().colspan(2).row()
-        add(label("[${routeTurns(draft)}] turns for the full route (including overflow)",TextRole.Supporting,appearance.muted,true)).growX().colspan(2).padTop(u(8f)).padBottom(u(12f)).row()
+        add(label(routeEstimate(draft),TextRole.Supporting,appearance.muted,true)).growX().colspan(2).padTop(u(8f)).padBottom(u(12f)).row()
         val rows = Table().apply { top(); defaults().growX().minWidth(0f) }
         draft.forEachIndexed { index,name ->
             val tech = ruleset.technologies[name] ?: return@forEachIndexed
             val row = Table().apply {
                 add(label((index+1).toString(),TextRole.Supporting,appearance.gold)).width(u(22f))
-                add(action("${name.tr(hideIcons = true)}\n${"[${civTech.turnsToTech(name)}] turns".tr()}","ui-tech-queue-select:$name") {
+                add(action("${name.tr(hideIcons = true)}\n${turnsLabel(civTech.turnsToTech(name)).tr()}","ui-tech-queue-select:$name") {
                     selectTechnology(tech,true); overlay=if(metrics.stacked)"details" else null; showBody()
                 }).growX().minWidth(0f).height(u(58f))
                 val move = action("Move up","ui-tech-queue-up:$name",outlined=true) {
@@ -1124,7 +1157,7 @@ class TechPickerScreen(
         relationships("Leads to", displayedTechs.filter { tech.name in it.prerequisites })
         if (!freeTechPick && block == null) {
             val path = civTech.getRequiredTechsToDestination(tech).map { it.name }
-            content.add(label("[${routeTurns(path)}] turns for the full route (including overflow)", TextRole.Supporting, appearance.muted, true))
+            content.add(label(routeEstimate(path), TextRole.Supporting, appearance.muted, true))
                 .padTop(u(12f)).row()
         }
         content.add(readingAction("Civilopedia", "ui-tech-civilopedia") { openCivilopedia(tech.makeLink()) }.apply {
@@ -1177,7 +1210,7 @@ class TechPickerScreen(
         popup.addGoodSizedLabel("Research actions").row()
         popup.addGoodSizedLabel(tech.name.tr(), size = UiTypography.size(TextRole.SectionTitle, appearance.unit)).row()
         val path = civTech.getRequiredTechsToDestination(tech).map { it.name }
-        popup.addGoodSizedLabel("[${routeTurns(path)}] turns for the full route (including overflow)",
+        popup.addGoodSizedLabel(routeEstimate(path),
             size = UiTypography.size(TextRole.Supporting, appearance.unit)).row()
         popup.addButton("Research this route", style = appearance.buttonStyle(outlined = true)) {
             popup.close(); previewResearch()
@@ -1239,7 +1272,7 @@ class TechPickerScreen(
             button.add(techDisc(tech, 22f)).size(u(22f)).padRight(u(8f))
             button.label.setAlignment(Align.left)
             button.add(button.label).growX().minWidth(0f).left()
-            button.add(label("[${civTech.turnsToTech(name)}] turns", TextRole.Body,
+            button.add(label(turnsLabel(civTech.turnsToTech(name)), TextRole.Body,
                 appearance.text, true)).width(u(if (metrics.stacked) 76f else 86f)).right().padLeft(u(4f))
             rows.add(button).minHeight(minimumActionSize()).row()
         }

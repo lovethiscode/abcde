@@ -77,16 +77,31 @@ internal class AdaptiveDiplomacyView(private val screen: DiplomacyScreen, privat
             title.add(ui.label(known.size.toString(), TextRole.Supporting, ui.muted))
             roster.add(title).growX().pad(ui.px(12f)).row()
             val filters = Table()
-            for (key in listOf("All", "Civilizations", "City-States")) {
-                val button = ui.decorate(key.toTextButton(), ghost = filter != key)
-                button.name = "ui-diplomacy-filter:$key"
-                button.onActivation { filter = key; shell() }
-                if (UiNavigation.isAndroid) {
+            val filterButtons = listOf("All", "Civilizations", "City-States").map { key ->
+                ui.decorate(key.toTextButton(), ghost = filter != key).apply {
+                    name = "ui-diplomacy-filter:$key"
+                    onActivation { filter = key; shell() }
+                }
+            }
+            if (UiNavigation.isMobile) {
+                val gap = ui.px(4f)
+                val touch = UiNavigation.minimumTouchSize()
+                val firstRowFits = filterButtons.take(2).sumOf { maxOf(it.prefWidth, touch).toDouble() } + gap <=
+                    ui.px(layout.rosterWidth - 12f)
+                for ((index, button) in filterButtons.withIndex()) {
+                    val width = maxOf(button.prefWidth, touch)
                     button.label.setEllipsis(null)
                     button.label.wrap = true
                     button.labelCell.minWidth(0f).growX()
-                    filters.add(button).growX().minWidth(0f).minHeight(UiNavigation.minimumTouchSize()).padBottom(ui.px(4f)).row()
-                } else filters.add(button).growX().minWidth(0f).height(ui.px(44f)).padRight(ui.px(4f))
+                    val cell = filters.add(button).growX().minHeight(touch).padBottom(gap)
+                    if (firstRowFits && index < 2) cell.minWidth(width)
+                    else cell.minWidth(0f)
+                    if (firstRowFits && index == 0) cell.padRight(gap)
+                    else cell.colspan(if (firstRowFits && index == 2) 2 else 1).row()
+                }
+            } else {
+                for (button in filterButtons)
+                    filters.add(button).growX().minWidth(0f).height(ui.px(44f)).padRight(ui.px(4f))
             }
             roster.add(filters).growX().pad(0f, ui.px(8f), ui.px(8f), ui.px(4f)).row()
         }
@@ -100,11 +115,14 @@ internal class AdaptiveDiplomacyView(private val screen: DiplomacyScreen, privat
                 val icon = ImageGetter.getNationPortrait(civ.nation, ui.px(32f))
                 add(icon).size(ui.px(38f)).padRight(ui.px(10f))
                 val copy = Table()
-                val nameLabel = ui.label(civ.civName, TextRole.Supporting, hideIcons = true).apply { setEllipsis(true) }
+                val wrapCopy = UiNavigation.isMobile && !layout.narrow
+                val nameLabel = ui.label(civ.civName, TextRole.Supporting, wrap = wrapCopy, hideIcons = true)
+                    .apply { setEllipsis(!wrapCopy) }
                 copy.add(nameLabel).growX().minWidth(0f).left().row()
                 val dm=civ.getDiplomacyManager(player)!!
                 val relationship = if(civ.isHuman()&&player.isHuman())screen.getHumanRelationshipText(dm) else dm.relationshipLevel().name
-                copy.add(ui.label("{${if (civ.isCityState) "City-State" else "Civilization"}} · {$relationship}", TextRole.Supporting, ui.muted).apply { setEllipsis(true) })
+                copy.add(ui.label("{${if (civ.isCityState) "City-State" else "Civilization"}} · {$relationship}",
+                    TextRole.Supporting, ui.muted, wrap = wrapCopy).apply { setEllipsis(!wrapCopy) })
                     .left().growX().minWidth(0f).padTop(ui.px(3f))
                 add(copy).growX().minWidth(0f)
                 if (!layout.narrow && selected == civ) add(ImageGetter.getImage("OtherIcons/Checkmark").apply { color = ui.gold })
@@ -117,6 +135,7 @@ internal class AdaptiveDiplomacyView(private val screen: DiplomacyScreen, privat
         val scroll = AutoScrollPane(entries).apply {
             name = "ui-diplomacy-roster-scroll"
             setScrollingDisabled(!layout.narrow, layout.narrow)
+            if (UiNavigation.isMobile && !layout.narrow) setFlingTime(0f)
         }
         roster.add(scroll).grow().minSize(0f).pad(if (layout.narrow) 0f else ui.px(8f)).row()
         return roster
@@ -296,22 +315,57 @@ internal class AdaptiveDiplomacyView(private val screen: DiplomacyScreen, privat
         }
         val secondaryButton = secondary?.let { ui.decorate(it) }
         val more = ui.decorate("More".toTextButton(),icon=if(layout.narrow)null else DiplomacyIcon.Down)
-        val moreWidth = if (layout.narrow) maxOf(68f,more.prefWidth/ui.unit) else 84f
-        val primaryWidth = if (layout.narrow) maxOf(116f,primaryButton.prefWidth/ui.unit) else if(layout.wide)160f else 116f
-        val secondaryWidth = secondaryButton?.let { maxOf(44f,it.prefWidth/ui.unit) } ?: 0f
-        val visibleSecondary = secondaryButton?.takeIf {
-            !layout.narrow || primaryWidth+secondaryWidth+moreWidth+16f <= layout.detailWidth-32f
+        val separateMap = !layout.narrow && layout.detailWidth > 550f && map != null
+        val moreActions = if (UiNavigation.isMobile) {
+            // Measure complete action labels and put any secondary action that doesn't fit in More.
+            val mapButton = map?.takeIf { separateMap }?.let { ui.decorate(it, ghost = true, icon = DiplomacyIcon.Map) }
+            val minTouch = UiNavigation.minimumTouchSize()
+            val gap = ui.px(8f)
+            fun measure(button: TextButton): Float {
+                button.label.setEllipsis(false)
+                button.label.wrap = false
+                return maxOf(minTouch, button.prefWidth)
+            }
+            val available = ui.px(layout.detailWidth - 32f).coerceAtLeast(minTouch)
+            val moreWidth = measure(more).coerceAtMost(maxOf(minTouch, available / 3f))
+            val primaryWidth = measure(primaryButton).coerceAtMost((available - moreWidth - gap).coerceAtLeast(minTouch))
+            val secondaryWidth = secondaryButton?.let(::measure) ?: 0f
+            val mapWidth = mapButton?.let(::measure) ?: 0f
+            var remaining = available - primaryWidth - moreWidth - gap
+            val visibleSecondary = secondaryButton?.takeIf { secondaryWidth + gap <= remaining }
+            if (visibleSecondary != null) remaining -= secondaryWidth + gap
+            val visibleMap = mapButton?.takeIf { mapWidth + gap <= remaining }
+            for ((button, width) in listOf(primaryButton to primaryWidth, visibleSecondary to secondaryWidth,
+                visibleMap to mapWidth)) {
+                if (button == null) continue
+                button.label.wrap = true
+                bar.add(button).width(width).minHeight(minTouch).padRight(gap)
+            }
+            bar.add().growX()
+            more.label.wrap = true
+            actions.filter { it !== primary && it !== visibleSecondary && it !== visibleMap }.also {
+                if (it.isNotEmpty()) bar.add(more).width(moreWidth).minHeight(minTouch)
+            }
+        } else {
+            val moreWidth = if (layout.narrow) maxOf(68f, more.prefWidth / ui.unit) else 84f
+            val primaryWidth = if (layout.narrow) maxOf(116f, primaryButton.prefWidth / ui.unit) else if (layout.wide) 160f else 116f
+            val secondaryWidth = secondaryButton?.let { maxOf(44f, it.prefWidth / ui.unit) } ?: 0f
+            val visibleSecondary = secondaryButton?.takeIf {
+                !layout.narrow || primaryWidth + secondaryWidth + moreWidth + 16f <= layout.detailWidth - 32f
+            }
+            val primaryCell = bar.add(primaryButton).height(ui.px(44f)).padRight(ui.px(8f))
+            if (layout.narrow) primaryCell.growX().minWidth(ui.px(primaryWidth)) else primaryCell.width(ui.px(primaryWidth))
+            if (visibleSecondary != null) {
+                val secondaryCell = bar.add(visibleSecondary).height(ui.px(44f)).padRight(ui.px(8f))
+                if (layout.narrow) secondaryCell.width(ui.px(secondaryWidth)) else secondaryCell.minWidth(0f).maxWidth(ui.px(130f))
+            }
+            if (separateMap && map != null)
+                bar.add(ui.decorate(map, ghost = true, icon = DiplomacyIcon.Map)).height(ui.px(44f)).padRight(ui.px(8f))
+            if (!layout.narrow) bar.add().growX()
+            actions.filter { it != primary && it != visibleSecondary }.also {
+                if (it.isNotEmpty()) bar.add(more).width(ui.px(moreWidth)).minHeight(UiNavigation.minimumTouchSize())
+            }
         }
-        val moreActions = actions.filter { it != primary && it != visibleSecondary }
-        val primaryCell = bar.add(primaryButton).height(ui.px(44f)).padRight(ui.px(8f))
-        if (layout.narrow) primaryCell.growX().minWidth(ui.px(primaryWidth)) else primaryCell.width(ui.px(primaryWidth))
-        if (visibleSecondary != null) {
-            val secondaryCell = bar.add(visibleSecondary).height(ui.px(44f)).padRight(ui.px(8f))
-            if (layout.narrow) secondaryCell.width(ui.px(secondaryWidth)) else secondaryCell.minWidth(0f).maxWidth(ui.px(130f))
-        }
-        if (!layout.narrow && layout.detailWidth > 550f && map != null)
-            bar.add(ui.decorate(map,ghost=true,icon=DiplomacyIcon.Map)).height(ui.px(44f)).padRight(ui.px(8f))
-        if (!layout.narrow) bar.add().growX()
         more.name = "ui-diplomacy-more"
         more.onActivation {
             val popup = object : Popup(screen) {
@@ -344,7 +398,6 @@ internal class AdaptiveDiplomacyView(private val screen: DiplomacyScreen, privat
             }
             popup.addCloseButton(); popup.open()
         }
-        if (moreActions.isNotEmpty()) bar.add(more).width(if (UiNavigation.isAndroid) maxOf(ui.px(moreWidth), more.prefWidth) else ui.px(moreWidth)).minHeight(UiNavigation.minimumTouchSize())
         detail.add(com.badlogic.gdx.scenes.scene2d.ui.Image(ui.surface(com.unciv.models.skins.ExpeditionBlueTheme.border,0f)))
             .growX().height(ui.px(1f)).row()
         detail.add(bar).growX().pad(ui.px(10f),ui.px(16f),ui.px(12f),ui.px(16f)).row()

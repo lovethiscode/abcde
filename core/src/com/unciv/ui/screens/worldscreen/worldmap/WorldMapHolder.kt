@@ -15,6 +15,8 @@ import com.badlogic.gdx.scenes.scene2d.actions.Actions
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.math.Interpolation
+import com.badlogic.gdx.math.Rectangle
+import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.*
 import com.unciv.UncivGame
 import com.unciv.logic.map.*
@@ -39,6 +41,7 @@ import com.unciv.ui.components.tilegroups.TileSetStrings
 import com.unciv.ui.components.tilegroups.WorldTileGroup
 import com.unciv.ui.components.tilegroups.citybutton.CityButton
 import com.unciv.ui.components.widgets.UnitIconGroup
+import com.unciv.ui.components.widgets.UiNavigation
 import com.unciv.ui.components.widgets.ZoomableScrollPane
 import com.unciv.ui.screens.basescreen.UncivStage
 import com.unciv.ui.screens.worldscreen.UndoHandler.Companion.recordUndoCheckpoint
@@ -60,6 +63,8 @@ class WorldMapHolder(
 
     /** Holds buttons created by [OverlayButtonData] implementations */
     internal val unitActionOverlays: ArrayList<Actor> = ArrayList()
+    private var tileActionConfirmation: Actor? = null
+    internal val hasTileActionConfirmation get() = tileActionConfirmation?.stage != null
 
     internal val unitMovementPaths: HashMap<MapUnitView, ArrayList<TileView>> = HashMap()
 
@@ -540,8 +545,11 @@ class WorldMapHolder(
 
     private fun addTileOverlays(tileView: TileView, buttonDto: OverlayButtonData? = null) {
         val table = Table().apply { defaults().pad(10f) }
-        if (buttonDto != null && worldScreen.canChangeState)
-            table.add(buttonDto.createButton(this))
+        if (buttonDto != null && worldScreen.canChangeState) {
+            val confirmation = buttonDto.createButton(this)
+            table.add(confirmation)
+            tileActionConfirmation = confirmation
+        }
 
         val unitList = ArrayList<MapUnitView>()
         val visibleOwnedUnits = tileView.getVisibleUnits()
@@ -568,13 +576,36 @@ class WorldMapHolder(
         }
 
         addOverlayOnTileGroup(tileGroups[tileView]!!, table)
+        val offset = tileOverlayOffset(table)
         if (UncivGame.Current.settings.unitMovementButtonAnimation) {
             table.color.a = 0f
-            table.addAction(Actions.moveBy(0f, 48f, 0.15f, Interpolation.smooth))
+            table.addAction(Actions.moveBy(0f, offset, 0.15f, Interpolation.smooth))
             table.addAction(Actions.alpha(1f, 0.15f, Interpolation.smooth))
         }
         else
-            table.moveBy(0f, 48f)
+            table.moveBy(0f, offset)
+    }
+
+    private fun tileOverlayOffset(table: Table): Float {
+        val confirmation = tileActionConfirmation ?: return 48f
+        if (!UiNavigation.isMobile || confirmation.parent !== table) return 48f
+
+        table.validate()
+        val lower = table.localToStageCoordinates(Vector2(confirmation.x, confirmation.y + 48f))
+        val upper = table.localToStageCoordinates(Vector2(
+            confirmation.x + confirmation.width, confirmation.y + confirmation.height + 48f
+        ))
+        val bounds = Rectangle(lower.x, lower.y, upper.x - lower.x, upper.y - lower.y)
+        val header = sequenceOf(worldScreen.topBar, worldScreen.techPolicyAndDiplomacy)
+            .filter { it.isVisible }
+            .map { Rectangle(it.x, it.y, it.width, it.height) }
+            .toList()
+        if (bounds.height <= 0f || header.none { bounds.overlaps(it) }) return 48f
+        val headerBottom = header
+            .filter { it.x < upper.x && it.x + it.width > lower.x }
+            .minOf { it.y }
+        val stageUnitsPerMapUnit = bounds.height / confirmation.height
+        return 48f + (headerBottom - upper.y) / stageUnitsPerMapUnit - 4f
     }
 
     /** Adds [actor] as a direct child of the TileGroupMap, rendered above all layer groups. */
@@ -707,6 +738,7 @@ class WorldMapHolder(
         for (overlay in unitActionOverlays)
             overlay.remove()
         unitActionOverlays.clear()
+        tileActionConfirmation = null
     }
 
     override fun reloadMaxZoom() {

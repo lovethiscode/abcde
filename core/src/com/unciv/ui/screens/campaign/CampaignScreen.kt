@@ -273,8 +273,12 @@ class CampaignScreen(private var chapter: Int = -1, private var selected: String
                 val gap = px(18f)
                 val contextWidth = (contentWidth * .34f).coerceIn(px(280f), px(390f))
                 val detailWidth = contentWidth - contextWidth - gap
+                val context = AutoScrollPane(historicalContext(d, contextWidth)).apply {
+                    setScrollingDisabled(true, false)
+                    historicalScrollPane = this
+                }
                 root.add(Table().apply {
-                    add(historicalContext(d, contextWidth)).width(contextWidth).growY().minHeight(0f).padRight(gap)
+                    add(context).width(contextWidth).growY().minHeight(0f).padRight(gap)
                     add(details(d, detailWidth)).width(detailWidth).growY().minHeight(0f)
                 }).grow().minHeight(0f)
             }
@@ -299,7 +303,8 @@ class CampaignScreen(private var chapter: Int = -1, private var selected: String
                     d.id in progress.cleared -> if (store.stars(d, progress) == 0) "已通关 · 新版待挑战" else "已通关"
                     else -> "未挑战"
                 }
-                add(label(if (d.id == CivilWarCampaign.id) "[1861]" else "历史", TextRole.SectionTitle, Theme.gold).apply {
+                add(label("历史", TextRole.SectionTitle, Theme.gold).apply {
+                    if (d.id == CivilWarCampaign.id) setText("1861")
                     setAlignment(Align.center)
                 }).width(yearWidth).left().padRight(px(12f))
                 add(Table().apply {
@@ -317,10 +322,14 @@ class CampaignScreen(private var chapter: Int = -1, private var selected: String
     private fun historicalContext(d: CampaignDefinition, width: Float) = Table().apply {
         background = campaignSurface(Theme.panel, px(14f))
         pad(px(22f)); top(); left(); defaults().left()
-        add(label(if (d.id == CivilWarCampaign.id) "独立战役 · [1861]" else "独立战役", TextRole.Supporting, Theme.gold))
+        add(label("独立战役", TextRole.Supporting, Theme.gold).apply {
+            if (d.id == CivilWarCampaign.id) setText("${"独立战役".tr()} · 1861")
+        })
             .width(width - px(44f)).row()
         add(label(d.title, TextRole.Display)).width(width - px(44f)).padTop(px(8f)).row()
-        add(label(d.description, TextRole.Body, Theme.muted)).width(width - px(44f)).padTop(px(14f)).row()
+        add(label(d.description, TextRole.Body, Theme.muted).apply {
+            if (d.id == CivilWarCampaign.id) setText(text.toString().replace("1861".tr(), "1861"))
+        }).width(width - px(44f)).padTop(px(14f)).row()
         add(ImageGetter.getWhiteDot().apply { color = Theme.border }).width(width - px(44f)).height(px(1f)).padTop(px(20f)).row()
         val copyWidth = width - px(44f)
         add(label("固定开局", TextRole.Supporting, Theme.muted)).width(copyWidth).padTop(px(16f)).row()
@@ -447,6 +456,7 @@ class CampaignScreen(private var chapter: Int = -1, private var selected: String
         map.addActor(artwork.image(px(14f)).apply { setSize(mapWidth, mapHeight) })
         mapAnnotations(map, true)
         val positions = if (stacked) listOf(.28f to .24f, .68f to .45f, .28f to .68f, .68f to .85f)
+            else if (compact) listOf(.13f to .28f, .375f to .57f, .625f to .38f, .87f to .71f)
             else listOf(.21f to .32f, .42f to .54f, .64f to .44f, .82f to .76f)
         for (i in 0..2) route(map, positions[i].first * mapWidth, positions[i].second * mapHeight,
             positions[i + 1].first * mapWidth, positions[i + 1].second * mapHeight,
@@ -457,11 +467,12 @@ class CampaignScreen(private var chapter: Int = -1, private var selected: String
             val mastery = levels.all { store.stars(it, progress) == 3 }
             val enabled = levels.any { store.isUnlocked(it, progress) }
             val status = when { mastery -> "精通勋章"; complete -> "章节完成"; enabled -> "进行中"; else -> "未解锁" }
-            val nodeWidth = px(if (compact) 110f else 126f).coerceAtMost(mapWidth * if (compact) .20f else .38f)
+            val nodeWidth = if (compact && !stacked) mapWidth * .235f
+                else px(if (compact) 110f else 126f).coerceAtMost(mapWidth * if (compact) .20f else .38f)
             val node = mapNode("第 [${i + 1}] 章", title.tr(), "[$status] · [${levels.sumOf { store.stars(it, progress) }}] / 12 星",
                 listOf("city", "compass", "flag", "sun")[i], nodeWidth, false, -1,
                 "ui-campaign-chapter:$i", locked = !enabled) { openChapter(i) }
-            node.setPosition(positions[i].first * mapWidth - node.width / 2, positions[i].second * mapHeight - node.height / 2)
+            positionMapNode(node, map, positions[i], bottomInset = px(8f))
             map.addActor(node)
         }
         val body = Table().apply { top() }
@@ -669,20 +680,28 @@ class CampaignScreen(private var chapter: Int = -1, private var selected: String
             })
         }
         if (overview) {
-            route(map, px(14f), map.height - px(22f), px(34f), map.height - px(22f), true)
-            caption("已探索", px(40f), map.height - px(34f), px(50f))
-            route(map, px(98f), map.height - px(22f), px(118f), map.height - px(22f), false)
-            caption("待探索", px(124f), map.height - px(34f), px(50f))
+            val legend = Table()
+            for ((text, explored) in listOf("已探索" to true, "待探索" to false)) {
+                val sample = Group().apply { route(this, 0f, px(4f), px(20f), px(4f), explored) }
+                legend.add(sample).size(px(20f), px(8f)).padRight(px(6f))
+                legend.add(label(text, TextRole.Supporting, Theme.muted).apply { wrap = false }).padRight(px(14f))
+            }
+            legend.pack()
+            legend.setPosition(px(14f), map.height - legend.height - px(10f))
+            legend.touchable = Touchable.disabled
+            map.addActor(legend)
         } else {
             map.addActor(artwork.icon("compass", Theme.muted).apply { setBounds(px(14f), map.height - px(34f), px(18f), px(18f)) })
             caption("章节地图", px(38f), map.height - px(34f), px(100f))
         }
-        caption(if (overview) "选择章节，查看关卡路线" else "点击地点查看目标 · 虚线路线尚未解锁",
+        if (!overview || !compact) caption(if (overview) "选择章节，查看关卡路线" else "点击地点查看目标 · 虚线路线尚未解锁",
             px(14f), px(8f), map.width - px(28f))
-        caption(if (overview) "河谷平原" else listOf("晨曦河谷", "北方高地", "边境前线", "远方大陆")[chapter],
-            map.width * .12f, map.height * .55f, px(100f))
-        caption(if (overview) "未知边境" else listOf("开拓平原", "知识之城", "群山要塞", "文明之都")[chapter],
-            map.width * .48f, map.height * .12f, px(100f))
+        if (!compact) {
+            caption(if (overview) "河谷平原" else listOf("晨曦河谷", "北方高地", "边境前线", "远方大陆")[chapter],
+                map.width * .12f, map.height * .55f, px(100f))
+            caption(if (overview) "未知边境" else listOf("开拓平原", "知识之城", "群山要塞", "文明之都")[chapter],
+                map.width * .48f, map.height * .12f, px(100f))
+        }
         if (overview) caption("N", map.width - px(30f), px(36f), px(20f))
         else map.addActor(control("", "ui-campaign-locate", quiet = true) {
             val levels = definitions.subList(chapter * 4, chapter * 4 + 4)
@@ -694,7 +713,8 @@ class CampaignScreen(private var chapter: Int = -1, private var selected: String
             }
             clearChildren(); pad(0f)
             add(artwork.icon("refresh", Theme.muted)).size(px(18f))
-            setBounds(map.width - px(52f), map.height - px(52f), px(44f), px(44f))
+            val controlX = if (compact) (map.width - px(44f)) / 2f else map.width - px(52f)
+            setBounds(controlX, map.height - px(52f), px(44f), px(44f))
         })
     }
 
@@ -703,6 +723,7 @@ class CampaignScreen(private var chapter: Int = -1, private var selected: String
         map.addActor(artwork.image(px(14f), chapter).apply { setSize(width, height) })
         mapAnnotations(map, false)
         val positions = if (narrowPortrait) listOf(.26f to .78f, .74f to .61f, .27f to .38f, .74f to .21f)
+            else if (compact && !stacked) listOf(.13f to .34f, .375f to .65f, .625f to .34f, .87f to .62f)
             else listOf(.16f to .37f, .40f to .68f, .63f to .37f, .84f to if (compact && width / unit < 450f) .60f else .72f)
         for (i in 0..2) route(map, positions[i].first * width, positions[i].second * height,
             positions[i + 1].first * width, positions[i + 1].second * height, levels[i].id in progress.cleared)
@@ -717,15 +738,24 @@ class CampaignScreen(private var chapter: Int = -1, private var selected: String
             }
             val node = mapNode(d.number.toString().padStart(2, '0'), d.title.tr(), status,
                 if (!unlocked && saved == null) "lock" else if (d.id in progress.cleared) "check" else if (saved != null) "flag" else "city",
-                px(if (compact) 104f else 116f).coerceAtMost(width * if (compact) .26f else .38f), d.id == selected, store.stars(d, progress),
+                if (compact && !stacked) width * .235f else px(if (compact) 104f else 116f).coerceAtMost(width * if (compact) .26f else .38f),
+                d.id == selected, store.stars(d, progress),
                 "ui-campaign-level:${d.id}") {
                 selected = d.id; detailTab = 0; detailScrollPane?.scrollY = 0f; rebuild()
                 if (stacked) { root.validate(); mapScrollPane?.apply { scrollY = detailTop.coerceAtMost(maxY); updateVisualScroll() } }
             }
-            node.setPosition(positions[i].first * width - node.width / 2, positions[i].second * height - node.height / 2)
+            positionMapNode(node, map, positions[i], bottomInset = px(34f))
             map.addActor(node)
         }
         return map
+    }
+
+    private fun positionMapNode(node: TextButton, map: Group, position: Pair<Float, Float>, bottomInset: Float) {
+        val top = (map.height - node.height - px(12f)).coerceAtLeast(0f)
+        node.setPosition(
+            (position.first * map.width - node.width / 2).coerceIn(0f, (map.width - node.width).coerceAtLeast(0f)),
+            (position.second * map.height - node.height / 2).coerceIn(bottomInset.coerceAtMost(top), top)
+        )
     }
 
     private fun mapNode(index: String, title: String, status: String, icon: String, width: Float, selected: Boolean,
@@ -743,11 +773,9 @@ class CampaignScreen(private var chapter: Int = -1, private var selected: String
             pad(px(6f))
             if (stars < 0) add(label(index, TextRole.CompactData, Theme.muted).apply { setAlignment(Align.center) })
                 .width(width - px(12f)).row()
-            val titleRow = Table().apply {
-                if (stars >= 0) add(label(index, TextRole.CompactData, ink).apply { wrap = false }).padRight(px(4f))
-                add(label(title, TextRole.Control, ink).apply { wrap = false; setAlignment(Align.center) })
-            }
-            add(titleRow).width(width - px(12f)).row()
+            add(label(if (stars >= 0) "$index $title" else title, TextRole.Control, ink).apply {
+                setAlignment(Align.center)
+            }).width(width - px(12f)).row()
             add(label(status, TextRole.Supporting, if (selected) Theme.primaryInk else Theme.muted).apply { setAlignment(Align.center) })
                 .width(width - px(12f)).padTop(px(3f)).row()
             if (stars >= 0) {

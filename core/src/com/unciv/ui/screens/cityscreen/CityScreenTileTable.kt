@@ -36,6 +36,7 @@ class CityScreenTileTable(
     protected override val uiUnit get() = if (cityScreen.usesWorkbench) 1f else UiTypography.unitsPerPoint(cityScreen.stage)
     protected override val descriptionWidth get() = if (cityScreen.usesWorkbench) cityScreen.workbenchManagementWidth - 20f else 0f
     protected override val fitDescriptionToWidth get() = cityScreen.usesWorkbench
+    private var phoneLayout = false
 
     init {
         if (cityScreen.usesWorkbench) {
@@ -48,13 +49,31 @@ class CityScreenTileTable(
     // skinStrings.getUiBackground("CityScreen/CityScreenTileTable/InnerTable")
     // skinStrings.getUiBackground("CityScreen/CityScreenTileTable/Background")
 
+    override fun update(tileView: TileView?) {
+        phoneLayout = false
+        super.update(tileView)
+    }
+
+    internal fun updateForPhone(tileView: TileView): Table {
+        phoneLayout = true
+        super.update(tileView)
+        return Table().apply {
+            if (cityView.canBuyTile(tileView)) addBuyTileButton(tileView)
+            addTileActions(tileView)
+        }
+    }
+
     override fun Table.addAdditionalContent(tileView: TileView) {
-        if (cityView.canBuyTile(tileView))
+        if (!phoneLayout && cityView.canBuyTile(tileView))
             addBuyTileButton(tileView)
 
         addClickableCityReference(tileView.owningCity(), "Owned")
         addClickableCityReference(tileView.getWorkingCity(), "Worked")
 
+        if (!phoneLayout) addTileActions(tileView)
+    }
+
+    private fun Table.addTileActions(tileView: TileView) {
         if (cityView.isWorked(tileView)) {
             if (tileView.isLocked())
                 addLockOrUnlockButton(tileView, "Unlock", CityView::tryUnlockTile)
@@ -85,7 +104,7 @@ class CityScreenTileTable(
         val lockButton = label.toTextButton(unit = uiUnit)
         lockButton.onClick {
             cityView.action(tileView)
-            update(tileView)
+            if (!phoneLayout) update(tileView)
             cityScreen.updateAsync()
         }
         if (!cityScreen.canChangeState) lockButton.disable()

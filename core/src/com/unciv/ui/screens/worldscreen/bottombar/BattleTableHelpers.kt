@@ -20,6 +20,7 @@ import com.unciv.models.translations.tr
 import com.unciv.ui.components.tilegroups.TileSetStrings
 import com.unciv.ui.components.widgets.ShadowedLabel
 import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.popups.Popup
 import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.unciv.utils.Concurrency
 import com.unciv.view.CombatantView
@@ -222,7 +223,10 @@ object BattleTableHelpers {
         val container = ShadowedLabel((-damage).tr(), damageLabelFontSize, Color.RED)
         val targetRight = target.run { localToStageCoordinates(Vector2(width, height * 0.5f)) }
         container.setPosition(targetRight.x, targetRight.y, Align.center)
-        target.stage.addActor(container)
+        val stage = target.stage
+        val popup = stage.actors.firstOrNull { it is Popup && it.isVisible }
+        if (popup == null) stage.addActor(container)
+        else stage.root.addActorBefore(popup, container)
 
         container.addAction(DamageLabelAnimation(container))
     }

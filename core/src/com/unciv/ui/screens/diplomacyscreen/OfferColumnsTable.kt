@@ -11,6 +11,7 @@ import com.unciv.logic.trade.TradeOfferType
 import com.unciv.models.translations.tr
 import com.unciv.ui.components.extensions.addSeparator
 import com.unciv.ui.components.extensions.surroundWithCircle
+import com.unciv.ui.components.widgets.UiNavigation
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.images.IconTextButton
 import com.unciv.ui.popups.AskNumberPopup
@@ -149,6 +150,7 @@ class OfferColumnsTable(
             }
             for (list in listOf(ourAvailableOffersTable, theirAvailableOffersTable, ourOffersTable, theirOffersTable)) {
                 list.setScrollingDisabled(true, false)
+                if (UiNavigation.isMobile) list.setFlingTime(0f)
                 list.table.top()
                 style(list.table)
             }

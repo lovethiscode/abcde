@@ -33,6 +33,7 @@ internal class TutorialTaskTable(private val worldScreen: WorldScreen) : Table()
     private companion object {
         /** Padding between the card's background and its content */
         const val contentPad = 10f
+        const val compactVerticalPad = 4f
         /** Padding around, and size of, the icon shown in place of the card while it is collapsed */
         const val collapsedPad = 5f
         const val collapsedIconSize = 30f
@@ -190,13 +191,13 @@ internal class TutorialTaskTable(private val worldScreen: WorldScreen) : Table()
                 setOverscroll(false, false)
             }
             ordinaryScrollCell = add(scroll).width(taskWidth).fill().apply {
-                if (compactLandscape) pad(8f * unit)
+                if (compactLandscape) pad(compactVerticalPad * unit, 8f * unit, compactVerticalPad * unit, 8f * unit)
                 else pad(0f, 16f * unit, 16f * unit, 16f * unit)
             }
             contentHash = hash
         }
         if (compactLandscape) {
-            ordinaryScrollCell?.maxHeight((getTaskHeight(taskWidth) - 16f * unit)
+            ordinaryScrollCell?.maxHeight((getTaskHeight(taskWidth) - 2f * compactVerticalPad * unit)
                 .coerceAtLeast(44f * unit))
         } else ordinaryHeader?.let { heading ->
             heading.setSize(taskWidth, heading.prefHeight)

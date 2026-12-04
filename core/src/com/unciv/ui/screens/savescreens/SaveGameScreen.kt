@@ -210,7 +210,13 @@ class SaveGameScreen(private val gameInfo: GameInfo) :
 
         val nameAndSave = Table().apply {
             add(gameNameTextField).growX().minWidth(0f).minHeight(maxOf(50f, UiNavigation.minimumTouchSize()))
-            add(rightSideButton).minWidth(150f).minHeight(maxOf(50f, UiNavigation.minimumTouchSize())).padLeft(8f)
+            if (UiNavigation.isMobile) {
+                row()
+                add(rightSideButton).right().minWidth(150f)
+                    .minHeight(maxOf(50f, UiNavigation.minimumTouchSize())).padTop(8f)
+            } else {
+                add(rightSideButton).minWidth(150f).minHeight(50f).padLeft(8f)
+            }
         }
         val secondaryActions = Table().apply {
             add(saveToCustomLocationButton).growX().minWidth(0f).minHeight(maxOf(60f, UiNavigation.minimumTouchSize()))

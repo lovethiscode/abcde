@@ -8,6 +8,7 @@ import com.unciv.ui.components.input.onChange
 import com.unciv.ui.components.widgets.SortableGrid
 import com.unciv.ui.components.widgets.TabbedPager
 import com.unciv.ui.components.widgets.TranslatedSelectBox
+import com.unciv.ui.components.widgets.UiNavigation
 import com.unciv.ui.screens.overviewscreen.OverviewUi.detailRow
 import com.unciv.ui.screens.overviewscreen.OverviewUi.pt
 import com.unciv.ui.screens.overviewscreen.OverviewUi.font
@@ -35,7 +36,9 @@ class UnitOverviewTab(
     override val usesOwnScroll = true
     private val unitList = Table()
     private val detail = Table()
-    private val listScroll = OverviewUi.scroll(unitList)
+    private val listScroll = OverviewUi.scroll(unitList).apply {
+        if (UiNavigation.isMobile) setFlingTime(0f)
+    }
     private val detailScroll = OverviewUi.scroll(detail)
     private val listWidth = if (overviewScreen.compact) overviewScreen.contentWidth
         else pt(190f).coerceAtMost(overviewScreen.contentWidth * .35f)

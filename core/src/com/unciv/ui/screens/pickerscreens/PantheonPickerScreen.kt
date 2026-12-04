@@ -17,7 +17,10 @@ class PantheonPickerScreen(
     private val selection = Selection()
 
     init {
-        if (UiNavigation.isMobile) UiNavigation.styleBackButton(closeButton, "Map")
+        if (UiNavigation.isMobile) {
+            UiNavigation.styleBackButton(closeButton, "Map")
+            scrollPane.setFlingTime(0f)
+        }
         topTable.defaults().fillX().minWidth(0f)
         topTable.pad(OverviewUi.pt(if (UiNavigation.isMobile) 8f else 16f)).top()
 

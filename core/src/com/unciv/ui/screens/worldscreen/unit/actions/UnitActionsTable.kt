@@ -221,7 +221,7 @@ class UnitActionsTable(val worldScreen: WorldScreen) : Table() {
             UiUnitActionType.SetUp, UiUnitActionType.FortifyUntilHealed, UiUnitActionType.Fortify,
             UiUnitActionType.SleepUntilHealed, UiUnitActionType.Sleep)
         val context = if (unit.hasUnique(UniqueType.BuildImprovements))
-            first(UiUnitActionType.StopAutomation, UiUnitActionType.Automate, UiUnitActionType.Repair)
+            first(UiUnitActionType.StopAutomation, UiUnitActionType.Repair, UiUnitActionType.Automate)
         else first(UiUnitActionType.Promote, UiUnitActionType.StopMovement,
             UiUnitActionType.StopExploration, UiUnitActionType.Explore, UiUnitActionType.Upgrade)
         val primary = listOf(role, context?.takeUnless { it === role }, first(UiUnitActionType.Skip))

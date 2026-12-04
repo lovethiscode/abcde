@@ -88,6 +88,13 @@ class EspionageScreen(val civInfo: Civilization, val worldScreen: WorldScreen) :
         spySelectionTable.pad(OverviewUi.pt(8f)).top()
         locationSelectionTable.defaults().fillX().minWidth(0f)
         locationSelectionTable.pad(OverviewUi.pt(8f)).top()
+        if (UiNavigation.isMobile) {
+            for (pane in listOf(spyScrollPane, locationScrollPane)) {
+                pane.setScrollingDisabled(true, false)
+                pane.setOverscroll(false, false)
+                pane.setFlingTime(0f)
+            }
+        }
 
         update()
 

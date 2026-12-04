@@ -455,7 +455,7 @@ internal class PromotionAtlasView(
         }.apply { add(ImageGetter.getImage("OtherIcons/Pencil")).size(u(18f)); addTooltip("Rename") }).size(u(44f)).padLeft(u(8f))
         target.add(identity).growX().minWidth(0f).row()
         val available = availableOpportunities()
-        target.add(label("{XP} ${unit.xp}/${unit.xpForNextPromotion()} · {[$available] promotions available} · {Health} ${unit.unitHealth}/100",
+        target.add(label("{XP} ${unit.xp}/${unit.xpForNextPromotion()} · {Available promotions: [$available]} · {Health} ${unit.unitHealth}/100",
             TextRole.Supporting, true, true)).growX().minWidth(0f).left().row()
     }
     private fun refresh() {
@@ -471,7 +471,7 @@ internal class PromotionAtlasView(
             main.row(); summary.clear(); summary.padTop(u(12f))
             val context = Table()
             context.add(label(unit.displayName(), TextRole.Body, wrap = true)).growX().minWidth(0f).left().row()
-            val caption = selected?.let { "{[${availableOpportunities()}] promotions available} · {${it.promotion.name}}" } ?: "No promotions available"
+            val caption = selected?.let { "{Available promotions: [${availableOpportunities()}]} · {${it.promotion.name}}" } ?: "No promotions available"
             context.add(label(caption, TextRole.Supporting, true, true)).growX().minWidth(0f).left()
             summary.add(context).growX().minWidth(0f).padRight(u(12f))
             summary.add(button("View details", "ui-promotion-details", true) { expanded = true; refresh() }).minHeight(u(44f)).width(u(108f))
@@ -509,9 +509,12 @@ internal class PromotionAtlasView(
             words.add(label(node.promotion.name, detailTitleRole, wrap = true)).growX().minWidth(0f).left().row()
             words.add(label(state(node), detailMetaRole, true, true)).growX().minWidth(0f).left()
             heading.add(words).growX().minWidth(0f)
-            identityArea.add(heading).growX().minWidth(0f).padTop(u(14f)).padBottom(u(12f)).row()
+            identityArea.add(heading).growX().minWidth(0f)
+                .padTop(u(if (compact) 8f else 14f)).padBottom(u(if (compact) 6f else 12f)).row()
         }
         if (node != null) {
+            reading.add(label(statusText ?: node.promotion.getDescription(tree.possiblePromotions), detailBodyRole, wrap = true))
+                .padBottom(u(12f)).row()
             reading.add(label("Direct prerequisites", TextRole.Supporting, true, true)).padBottom(u(6f)).row()
             val prerequisites = node.promotion.prerequisites
             if (prerequisites.isEmpty()) reading.add(label("No prerequisite", detailBodyRole, wrap = true)).padBottom(u(12f)).row()
@@ -544,8 +547,7 @@ internal class PromotionAtlasView(
                     }
                 }
             }
-            reading.add(label(statusText ?: node.promotion.getDescription(tree.possiblePromotions), detailBodyRole, wrap = true)).padTop(u(12f)).padBottom(u(16f)).row()
-            reading.add(label("Unlocks", TextRole.Supporting, true, true)).padBottom(u(6f)).row()
+            reading.add(label("Unlocks", TextRole.Supporting, true, true)).padTop(u(8f)).padBottom(u(6f)).row()
             if (node.children.isEmpty()) reading.add(label("End of this branch", detailBodyRole, wrap = true)).row()
             for (related in orderedNodes.filter { it in node.children })
                 reading.add(button(related.promotion.name, "ui-promotion-link:${related.promotion.name}") { select(related) })
@@ -577,6 +579,7 @@ internal class PromotionAtlasView(
         details.add(detailsScroll).grow().minSize(0f).row()
         if (node != null) {
             val path = tree.getPathTo(node.promotion)
+            val cost = path.count { !it.hasUnique(com.unciv.models.ruleset.unique.UniqueType.FreePromotion) }
             val reason = when {
                 node.isAdopted -> "Acquired"
                 node.pathIsAmbiguous && node.distanceToAdopted > 1 && tree.canBuyUpTo(node.promotion) -> "Path to [${node.promotion.name}] is ambiguous"
@@ -584,7 +587,8 @@ internal class PromotionAtlasView(
                 !unit.hasMovement() || unit.attacksThisTurn > 0 -> "Unit must be able to move and must not have attacked"
                 !unit.canBePromoted() -> "Not enough experience to promote"
                 !canPick(node) -> "Promotion requirements not met"
-                else -> "Consumes [${path.count { !it.hasUnique(com.unciv.models.ruleset.unique.UniqueType.FreePromotion) }}] promotion opportunities"
+                cost == 1 -> "Consumes one promotion opportunity"
+                else -> "Consumes [$cost] promotion opportunities"
             }
             details.add(label(reason, detailMetaRole, true, true)).growX().minWidth(0f).padTop(u(10f)).padBottom(u(8f)).row()
             val action = if (node.isAdopted) "Acquired" else "Choose [${node.promotion.name}]"

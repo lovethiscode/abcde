@@ -582,6 +582,10 @@ class MultiplayerScreen : PickerScreen(disableScroll = true), RecreateOnResize {
                     val destructive = source in listOf(deleteButton, resignButton, forceResignButton)
                     val item = appearance.button(source.text.toString(), ghost = true, fontSize = TextRole.Control).apply {
                         name = "multiplayer-menu-${source.text}"
+                        label.setEllipsis(false)
+                        label.wrap = false
+                        labelCell.prefWidth(label.prefWidth)
+                        label.wrap = UiNavigation.isMobile
                         isEnabled = source.isEnabled
                         if (destructive) {
                             style.fontColor = appearance.danger

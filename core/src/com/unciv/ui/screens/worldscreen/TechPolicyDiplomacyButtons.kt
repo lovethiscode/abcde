@@ -122,17 +122,23 @@ class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScree
             clearChildren()
             val touch = UiNavigation.minimumTouchSize()
             if (fogOfWarButtonHolder.actor != null) add(fogOfWarButtonHolder).minHeight(touch).row()
-            val techWidth = BattlefieldHud.points(140f)
+            val otherHolders = listOf(policyButtonHolder, diplomacyButtonHolder, espionageButtonHolder, undoButtonHolder)
+                .filter { it.actor != null }
+            val gap = BattlefieldHud.points(4f)
+            val availableWidth = BattlefieldHud.controlBounds(worldScreen, BattlefieldHud.points(8f)).width
+            val maxTechWidth = minOf(BattlefieldHud.points(180f), availableWidth - otherHolders.size * (touch + gap))
+                .coerceAtLeast(touch)
+            val techWidth = maxOf(BattlefieldHud.points(140f), techButtonHolder.actor?.prefWidth ?: 0f)
+                .coerceAtMost(maxTechWidth)
             techButtonHolder.fill().minSize(0f).maxSize(techWidth, touch)
             add(techButtonHolder).width(techWidth).height(touch)
-            for (holder in listOf(policyButtonHolder, diplomacyButtonHolder, espionageButtonHolder, undoButtonHolder))
-                if (holder.actor != null) {
-                    holder.fill().minSize(0f).maxSize(touch)
-                    BattlefieldGeometry.fitControl(holder.actor!!)
-                    holder.actor!!.pad(BattlefieldHud.points(6f))
-                    for (cell in holder.actor!!.cells) cell.size(BattlefieldHud.points(20f)).pad(0f)
-                    add(holder).size(touch).padLeft(BattlefieldHud.points(4f))
-                }
+            for (holder in otherHolders) {
+                holder.fill().minSize(0f).maxSize(touch)
+                BattlefieldGeometry.fitControl(holder.actor!!)
+                holder.actor!!.pad(BattlefieldHud.points(6f))
+                for (cell in holder.actor!!.cells) cell.size(BattlefieldHud.points(20f)).pad(0f)
+                add(holder).size(touch).padLeft(gap)
+            }
         }
         pack()
         setPosition(10f, worldScreen.topBar.y - height - 15f)

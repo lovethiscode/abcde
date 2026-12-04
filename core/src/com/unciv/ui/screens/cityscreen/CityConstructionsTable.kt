@@ -98,11 +98,15 @@ class CityConstructionsTable(private val cityScreen: CityScreen) {
 
     private var queueMutationPending = false
     private var nativeCategory = "All"
-    private var nativeCategories = linkedMapOf<String, List<Table>>()
+    private var nativeCategories: Map<String, List<Table>>? = null
     private val nativeContent = Table()
     private val nativeScrollPositions = mutableMapOf<String, Float>()
     private var nativeScrollKey = ""
-    private val nativePane = ScrollPane(nativeContent).apply { setOverscroll(false, false); setScrollingDisabled(true, false) }
+    private val nativePane = ScrollPane(nativeContent).apply {
+        setOverscroll(false, false)
+        setScrollingDisabled(true, false)
+        if (UiNavigation.isMobile) setFlingTime(0f)
+    }
 
     private val highlightColor = ExpeditionBlueTheme.color(Color.GREEN.darken(0.4f), ExpeditionBlueTheme.raised)
 
@@ -209,6 +213,7 @@ class CityConstructionsTable(private val cityScreen: CityScreen) {
                 setItems(*keys.map { it.tr() }.toTypedArray())
                 selectedIndex = keys.indexOf(nativeCategory).coerceAtLeast(0)
                 if (compact) setSelectedPrefWidth(true)
+                if (UiNavigation.isMobile) scrollPane.setFlingTime(0f)
                 name = "ui-city-production-category"
                 onChange { nativeCategory = keys[selectedIndex]; cityScreen.updateWithoutConstructionAndMap() }
             }
@@ -217,9 +222,10 @@ class CityConstructionsTable(private val cityScreen: CityScreen) {
             val summaryWidth = if (compact) width - queueWidth - categoryWidth - 16f
                 else if (cityScreen.workbenchExpanded) width * .46f else width
             val currentLabel = (current ?: "Pick a construction").toLabel(TextRole.Control, unit = 1f, hideIcons = true)
-            val turnsLabel = current?.takeIf { cityView.constructions.getConstruction(it) is INonPerpetualConstruction }?.let {
-                "[${cityView.constructions.turnsToConstruction(it)}] turns".toLabel(TextRole.Supporting, unit = 1f)
-            }
+            val turnsText = current?.takeIf { cityView.constructions.getConstruction(it) is INonPerpetualConstruction }
+                ?.let { cityView.constructions.turnsToConstruction(it) }
+                ?.let { if (it == 1) "1 turn" else "[$it] turns" }
+            val turnsLabel = turnsText?.toLabel(TextRole.Supporting, unit = 1f)
             // Reflow the whole header when real text cannot fit; never squeeze a long name
             // or the selected category into a narrow column to keep the single-row layout.
             val minimumCopyWidth = maxOf(currentLabel.prefWidth, turnsLabel?.let { it.prefWidth + 24f } ?: 0f)
@@ -246,8 +252,8 @@ class CityConstructionsTable(private val cityScreen: CityScreen) {
                         .setBackground(Color.valueOf("102b35")).setProgress(Color.valueOf("e4c48a"), progress)).height(3f).padTop(4f)
                 }
                 summary.add(copy).growX().minWidth(0f)
-                if (!compact && construction is INonPerpetualConstruction) summary.add(
-                    "[${cityView.constructions.turnsToConstruction(current)}] turns".toLabel(TextRole.Control, unit = 1f)
+                if (!compact && turnsText != null) summary.add(
+                    turnsText.toLabel(TextRole.Control, unit = 1f)
                 ).padLeft(8f)
                 summary.add(ImageGetter.getImage("OtherIcons/ArrowRight")).size(if (compact) 12f else 16f).padLeft(8f)
                 summary.name = "ui-city-current-production"
@@ -267,9 +273,15 @@ class CityConstructionsTable(private val cityScreen: CityScreen) {
                 top.add(tools).growX().minWidth(0f).minHeight(44f)
             }
             result.add(top).width(width).padLeft(12f).padRight(12f).row()
-            val rows = if (nativeCategory == "All") nativeCategories.values.flatten() else nativeCategories[nativeCategory].orEmpty()
+            val categories = nativeCategories
+            val rows = if (nativeCategory == "All") categories?.values?.flatten().orEmpty()
+                else categories?.get(nativeCategory).orEmpty()
             for (row in rows) nativeContent.add(row).width(width).minHeight(if (cityScreen.workbenchExpanded) 44f else 56f).row()
-            if (rows.isEmpty()) nativeContent.add("None".toLabel(TextRole.Body, unit = 1f)).pad(12f).row()
+            if (rows.isEmpty()) {
+                val status = if (categories == null) Constants.loading else "None"
+                nativeContent.add(status.toLabel(TextRole.Body, unit = 1f).apply { wrap = true })
+                    .width(width).pad(12f).row()
+            }
         }
         result.add(nativePane).grow().minSize(0f).padLeft(12f).padRight(12f).row()
         nativePane.layout()

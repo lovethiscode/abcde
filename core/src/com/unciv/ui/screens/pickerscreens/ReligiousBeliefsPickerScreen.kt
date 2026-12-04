@@ -56,6 +56,10 @@ class ReligiousBeliefsPickerScreen private constructor(
         }
     }.apply {
         setScrollingDisabled(!horizontalSlots, false)
+        if (UiNavigation.isMobile) {
+            setOverscroll(false, false)
+            setFlingTime(0f)
+        }
     }
     private val rightBeliefsToChoose = Table() // Right middle part, contains the beliefs to choose
     private var beliefToReveal: Button? = null
@@ -68,7 +72,13 @@ class ReligiousBeliefsPickerScreen private constructor(
                 beliefToReveal = null
             }
         }
-    }.apply { if (UiNavigation.isMobile) setScrollingDisabled(true, false) }
+    }.apply {
+        if (UiNavigation.isMobile) {
+            setScrollingDisabled(true, false)
+            setOverscroll(false, false)
+            setFlingTime(0f)
+        }
+    }
     private val rightPaneTitle: Label = "Beliefs".toLabel(TextRole.SectionTitle)
     private val leftPane = Table().apply {
         background = OverviewUi.rounded(OverviewUi.panel, 12f)
@@ -225,17 +235,17 @@ class ReligiousBeliefsPickerScreen private constructor(
         }
 
         changeReligionNameButton.onClick {
+            val selectedIcon = religionName ?: return@onClick
             AskTextPopup(
                 this,
                 label = "Choose a name for your religion",
-                icon = ImageGetter.getReligionPortrait(religionName!!, 80f),
-                defaultText = displayName ?: religionName!!,
+                icon = ImageGetter.getReligionPortrait(selectedIcon, 80f),
+                defaultText = displayName ?: selectedIcon,
                 fieldLabel = if (UiNavigation.isMobile) "" else "Choose a name for your religion",
-                validate = { religionName ->
-                    religionName != Constants.noReligionName
-                    && ruleset.religions.none { it == religionName }
-                    && gameInfo.religions.none { it.value.name == religionName }
-                    && religionName != ""
+                validate = { candidate ->
+                    candidate.isNotEmpty() && candidate != Constants.noReligionName
+                        && (candidate == selectedIcon || candidate !in ruleset.religions)
+                        && gameInfo.religions.none { it.value.name == candidate }
                 },
                 actionOnOk = { changeDisplayedReligionName(it) }
             ).open()

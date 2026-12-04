@@ -189,6 +189,7 @@ class GameOptionsTable(
             add("Victory conditions".toLabel(ExpeditionBlueTheme.gold, UiTypography.size(TextRole.SectionTitle, legacySize = 20)))
         }).left().padTop(4f).padBottom(4f).row()
         addVictoryTypeCheckboxes()
+        addMaxTurnsSlider()?.let { add(it).minWidth(0f).growX().row() }
         fun group(title: String, id: String, opened: Boolean = false, build: Table.() -> Unit) {
             add(SinglePlayerSetup.group(title, width, "Rules.$id", opened) { table ->
                 table.defaults().left().growX().minHeight(44f).padBottom(8f)
@@ -200,12 +201,6 @@ class GameOptionsTable(
             if (forInviteRoom) createBaseRulesetSelector()?.let {
                 add(SinglePlayerSetup.field("Base Ruleset",it,width - 24f)).colspan(2).growX().row()
             }
-            for (victory in ruleset.selectableVictories().filter { it.enablesMaxTurns() })
-                add(victory.name.toCheckBox(victory.name in gameParameters.victoryTypes) {
-                    if (it) gameParameters.victoryTypes.add(victory.name) else gameParameters.victoryTypes.remove(victory.name)
-                    update()
-                }.apply { name = victory.name; isDisabled = locked; align(Align.left) }).colspan(2).growX().row()
-            addMaxTurnsSlider()?.let { add(it).colspan(2).minWidth(0f).growX().row() }
             addAdvancedSettings(this)
             if (gameParameters.randomNumberOfPlayers) addMinMaxPlayersSliders()
             if (forInviteRoom) add(Table().apply {
@@ -729,7 +724,7 @@ class GameOptionsTable(
         val victoryConditionsTable = Table().apply { defaults().pad(if (directLayoutWidth == null) 5f else 2f) }
         val directColumns = if (directLayoutWidth != null && directLayoutWidth < 280f) 1 else 2
         val victories = if (directLayoutWidth == null) ruleset.selectableVictories()
-            else ruleset.selectableVictories().filter { !it.enablesMaxTurns() }.sortedBy {
+            else ruleset.selectableVictories().sortedBy {
                 listOf("Scientific", "Diplomatic", "Cultural", "Domination").indexOf(it.name).let { index -> if (index < 0) 4 else index }
             }
         for ((i, victoryType) in victories.withIndex()) {

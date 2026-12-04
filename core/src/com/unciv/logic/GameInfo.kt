@@ -14,6 +14,7 @@ import com.unciv.logic.GameInfoPreview.Companion.randomGameId
 import com.unciv.logic.automation.Timers.Companion.timeThis
 import com.unciv.logic.achievements.AchievementGameState
 import com.unciv.logic.automation.civilization.BarbarianManager
+import com.unciv.logic.battle.TargetHelper
 import com.unciv.logic.city.City
 import com.unciv.logic.civilization.*
 import com.unciv.logic.civilization.managers.TechManager
@@ -585,13 +586,13 @@ class GameInfo : IsPartOfGameInfoSerialization, HasGameInfoSerializationVersion 
             "near"
         )
 
-        addBombardNotification(
-            thisPlayer,
-            thisPlayer.cities.filter { city ->
-                city.canBombard() &&
-                    enemyUnitsCloseToTerritory.any { tile -> tile.aerialDistanceTo(city.getCenterTile()) <= city.getBombardRange() }
-            }
-        )
+        addBombardNotification(thisPlayer)
+    }
+
+    internal fun refreshBombardNotificationAfterPeace(civ: Civilization) {
+        if (civ.notifications.removeAll {
+                it.category == NotificationCategory.War && NotificationIcon.Crosshair in it.icons
+            }) addBombardNotification(civ)
     }
 
     fun processDiplomaticVictory() {
@@ -627,7 +628,10 @@ class GameInfo : IsPartOfGameInfoSerialization, HasGameInfoSerializationVersion 
         }
     }
 
-    private fun addBombardNotification(thisPlayer: Civilization, cities: List<City>) {
+    private fun addBombardNotification(thisPlayer: Civilization) {
+        val cities = thisPlayer.cities.filter { city ->
+            city.canBombard() && TargetHelper.getBombardableTiles(city).any { it.militaryUnit != null }
+        }
         if (cities.size < 3) {
             for (city in cities)
                 thisPlayer.addNotification("Your city [${city.name}] can bombard the enemy!", MapUnitAction(city.location), NotificationCategory.War, NotificationIcon.City, NotificationIcon.Crosshair)

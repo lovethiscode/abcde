@@ -30,6 +30,7 @@ internal class LoadGameSaveList(private val ui: LoadGameScreenStyle) : AutoScrol
 
     init {
         setScrollingDisabled(true, false); setOverscroll(false, false)
+        if (UiNavigation.isMobile) setFlingTime(0f)
         table.top().defaults().growX().minWidth(0f)
         keyShortcuts.add(Input.Keys.UP) { move(-1) }
         keyShortcuts.add(Input.Keys.DOWN) { move(1) }

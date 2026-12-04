@@ -265,7 +265,11 @@ class VictoryScreen private constructor(
         val metadata = gameMetadata()
         val ordinaryResult = gameInfo.campaign == null && gameInfo.endless == null &&
             (gameInfo.victoryData != null || playerCiv.isDefeated())
-        val resultHeadline = if (ordinaryResult) descriptionLabel.text.toString().substringBefore('\n') else ""
+        val resultHeadline = when {
+            !ordinaryResult -> ""
+            gameInfo.victoryData == null -> "Defeated".tr()
+            else -> descriptionLabel.text.toString().substringBefore('\n')
+        }
         val root = object : Table() {
             override fun layout() {
                 super.layout()
@@ -333,11 +337,15 @@ class VictoryScreen private constructor(
     }
 
     private fun showOrdinaryResult() {
-        val headline = descriptionLabel.text.toString().substringBefore('\n')
         val result = gameInfo.victoryData
-        val story = if (result != null && result.winningCivObject != playerCiv && !playerCiv.isDefeated())
-            "Another civilization has won. You can review the result or keep playing on the map."
-        else descriptionLabel.text.toString().substringAfter('\n', "")
+        val description = descriptionLabel.text.toString()
+        val headline = if (result == null) "Game over" else description.substringBefore('\n')
+        val story = when {
+            result == null -> description
+            result.winningCivObject != playerCiv && !playerCiv.isDefeated() ->
+                "Another civilization has won. You can review the result or keep playing on the map."
+            else -> description.substringAfter('\n', "")
+        }
         val achieved = result?.let { gameInfo.ruleset.victories[it.victoryType] }
         presentGameDialog(object : Popup(this@VictoryScreen) {
             init {
@@ -360,8 +368,13 @@ class VictoryScreen private constructor(
                 }
                 val information = com.unciv.ui.components.widgets.ExpanderTab("Game information", font(TextRole.Control),
                     startsOutOpened = false, defaultPad = 0f, topPad = 8f * popupUnit) { table ->
-                    table.add(("{Difficulty}: {${gameInfo.difficulty}}\n{Game Speed}: {${gameInfo.gameParameters.speed}}\n" +
-                        "{Max Turns}: ${gameInfo.gameParameters.maxTurns}").toLabel(TextRole.Body).apply { wrap = true })
+                    val parameters = gameInfo.gameParameters
+                    val settings = buildList {
+                        add("{Difficulty}: {${gameInfo.difficulty}}")
+                        add("{Game Speed}: {${parameters.speed}}")
+                        if ("Time" in parameters.victoryTypes) add("{Max Turns}: ${parameters.maxTurns.tr()}")
+                    }
+                    table.add(settings.joinToString("\n").toLabel(TextRole.Body).apply { wrap = true })
                         .minWidth(0f).width(object : com.badlogic.gdx.scenes.scene2d.ui.Value() {
                             override fun get(context: com.badlogic.gdx.scenes.scene2d.Actor?) = popupContentWidth
                         }).row()

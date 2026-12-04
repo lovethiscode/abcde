@@ -137,6 +137,7 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
             bg.isVisible = false
             separator = Table()
             val nameAndSummary = Table().apply {
+                unitNameLabel.setWrap(true)
                 add(unitNameLabel).minWidth(0f).growX().left().row()
                 add(battlefieldSummary).minWidth(0f).growX().left()
                     .padTop(BattlefieldHud.points(1f))
@@ -146,7 +147,7 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
             battlefieldSummary.touchable = Touchable.disabled
             battlefieldSummary.setAlignment(Align.left)
             unitIconNameGroup.add(unitIconHolder).size(UiNavigation.minimumTouchSize())
-            unitIconNameGroup.add(nameAndSummary).minWidth(0f).height(UiNavigation.minimumTouchSize()).growX().padLeft(BattlefieldHud.points(4f))
+            unitIconNameGroup.add(nameAndSummary).minWidth(0f).minHeight(UiNavigation.minimumTouchSize()).growX().padLeft(BattlefieldHud.points(4f))
             // The name/summary is the details target; a separate button would squeeze the
             // readable identity out of B's narrow command dock. Unit portraits keep their callbacks.
             nameAndSummary.name = "ui-unit-details"
@@ -249,7 +250,6 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
         val touch = UiNavigation.minimumTouchSize()
         unitNameLabel.setAlignment(Align.left)
         unitNameLabel.setFontSize(BattlefieldHud.font(TextRole.Supporting))
-        unitNameLabel.setEllipsis(true)
         battlefieldSummary.setFontSize(BattlefieldHud.font(TextRole.CompactData))
         battlefieldSummary.color = com.unciv.models.skins.ExpeditionBlueTheme.muted
         battlefieldSummary.setEllipsis(true)
@@ -285,7 +285,9 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
     private fun openBattlefieldDetails() {
         val details = Popup(worldScreen)
         val detailWidth = minOf(BattlefieldHud.points(340f), worldScreen.safeAreaBoundsInWorld().width - BattlefieldHud.points(32f))
-        details.add(nameLabelText.toLabel(fontSize = BattlefieldHud.font(TextRole.Control))).width(detailWidth).row()
+        val title = nameLabelText.toLabel(fontSize = BattlefieldHud.font(TextRole.Control))
+        if (UiNavigation.isMobile) details.addTitleWithCloseButton(title)
+        else details.add(title).width(detailWidth).row()
         for (label in descriptionTable.children.filterIsInstance<Label>())
             label.setFontSize(BattlefieldHud.font(TextRole.Control))
         details.add(descriptionTable).minWidth(0f).width(detailWidth).pad(BattlefieldHud.points(8f)).row()
@@ -296,7 +298,7 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
                 unitNameLabel.activate() // Reuse the presenter-owned rename handler.
             }.minHeight(UiNavigation.minimumTouchSize()).growX().row()
         }
-        details.addCloseButton()
+        if (!UiNavigation.isMobile) details.addCloseButton()
         details.closeListeners.add {
             descriptionTable.remove()
             promotionsTable.remove()

@@ -326,7 +326,7 @@ internal class BattlefieldHud(private val world: WorldScreen) {
         world.unitActionsTable.isVisible = showActions
         contextBackground.isVisible = showUnit
         tileInfo.isVisible = tileRequested && !map.battlefieldExpanded && !eventsExpanded &&
-            world.bottomTileInfoTable.hasBattlefieldContent
+            !world.mapHolder.hasTileActionConfirmation && world.bottomTileInfoTable.hasBattlefieldContent
         tileClose.isVisible = tileInfo.isVisible
         tileHeader.isVisible = tileInfo.isVisible
         var contextTop = contextY
@@ -350,9 +350,8 @@ internal class BattlefieldHud(private val world: WorldScreen) {
             if (showActions) actions.toFront()
         }
         if (auxiliaryControls.isVisible) {
-            val panelY = contextTop + gap
-            auxiliaryControls.setPosition(leftForPanel(world, contextX, panelY, auxiliaryControls.height), panelY)
-            contextTop = auxiliaryControls.y + auxiliaryControls.height
+            val controlsX = minOf(contextX + contextWidth + gap, previous.x - auxiliaryControls.width - gap)
+            auxiliaryControls.setPosition(controlsX, bottom)
             auxiliaryControls.toFront()
         }
         if (battle.isVisible) {
@@ -432,14 +431,30 @@ internal class BattlefieldHud(private val world: WorldScreen) {
         }
 
         if (world.gameInfo.campaign == null && world.gameInfo.endless == null) {
-            var tutorialTop = if (portrait && urgent.isVisible) urgent.y - gap else leftTop
+            var tutorialTop = when {
+                !portrait -> leftTop + gap / 2f
+                urgent.isVisible -> urgent.y - gap
+                else -> leftTop
+            }
             if (UiNavigation.isIos && portrait && !world.game.isTutorialTaskCollapsed && world.minimapWrapper.isVisible)
                 tutorialTop = minOf(tutorialTop, world.minimapWrapper.y - gap)
+            var tutorialLeft = left
+            var tutorialBottom = contextTop + gap
+            var tutorialWidth = minOf(points(340f), width)
+            val besideOrders = contextX + contextWidth + gap
+            val centerWidth = right - rightWidth - gap - besideOrders
+            // Give the expanded card a taller lane while the unit orders occupy the left side.
+            if (!portrait && showUnit && !world.game.isTutorialTaskCollapsed &&
+                tutorialTop - tutorialBottom < points(160f) && centerWidth >= points(220f)) {
+                tutorialLeft = besideOrders
+                tutorialBottom = if (battle.isVisible) battle.y + battle.height + gap else bottom
+                tutorialWidth = minOf(tutorialWidth, centerWidth)
+            }
             val tutorialHeight = points(if (UiNavigation.isIos) 300f else 190f)
-            world.tutorialTaskTable.fitBattlefield(Rectangle(left,
-                maxOf(contextTop + gap, tutorialTop - tutorialHeight),
-                minOf(points(340f), width),
-                minOf(tutorialHeight, maxOf(touch, tutorialTop - contextTop - gap))))
+            world.tutorialTaskTable.fitBattlefield(Rectangle(tutorialLeft,
+                maxOf(tutorialBottom, tutorialTop - tutorialHeight),
+                tutorialWidth,
+                minOf(tutorialHeight, maxOf(touch, tutorialTop - tutorialBottom))))
         }
         world.zoomController.apply {
             val panelY = contextTop + gap

@@ -642,6 +642,8 @@ class DiplomacyManager() : IsPartOfGameInfoSerialization {
         com.unciv.logic.achievements.AchievementExtendedRules.peace(civInfo, otherCiv)
         makePeaceOneSide()
         otherCivDiplomacy().makePeaceOneSide()
+        civInfo.gameInfo.refreshBombardNotificationAfterPeace(civInfo)
+        civInfo.gameInfo.refreshBombardNotificationAfterPeace(otherCiv)
 
         for (civ in getCommonKnownCivsWithSpectators()) {
             civ.addNotification(

@@ -131,7 +131,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
             // The compact HUD uses point-based metrics even when the game's desktop UI scale changes.
             constrainBattlefieldCells(this)
             // Reserve the top-right touch target in every preview, including air sweeps/nukes.
-            cells.firstOrNull { it.row == 0 && it.column == 1 }?.let {
+            cells.lastOrNull { it.row == 0 }?.let {
                 it.padRight(UiNavigation.minimumTouchSize()).minHeight(UiNavigation.minimumTouchSize())
             }
         }
@@ -288,7 +288,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         }
         return AutoScrollPane(wrapper, skin).apply {
             fadeScrollBars = false
-            setScrollbarsVisible(true)
+            setScrollbarsVisible(!BattlefieldHud.enabled)
             setOverscroll(false, false)
             setScrollingDisabled(true, false)
         }
@@ -300,31 +300,38 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
     ) {
         clear()
 
-        val attackerNameWrapper = Table()
-        val attackerLabel = attacker.getCombatantName().toLabel(hideIcons = true, role = TextRole.Body)
-        if (BattlefieldHud.enabled) {
-            attackerLabel.wrap = true
-            attackerLabel.setFontSize(BattlefieldHud.font(TextRole.Supporting))
+        fun combatantHeading(combatant: CombatantView): Pair<Table, Float> {
+            val heading = Table()
+            val label = combatant.getCombatantName().toLabel(hideIcons = true, role = TextRole.Body)
+            if (BattlefieldHud.enabled) label.setFontSize(BattlefieldHud.font(TextRole.Supporting))
+            heading.add(getIcon(combatant)).padRight(5f)
+            val labelCell = heading.add(label)
+            val preferredWidth = heading.prefWidth
+            if (BattlefieldHud.enabled) {
+                label.wrap = true
+                labelCell.minWidth(0f).growX()
+            }
+            return heading to preferredWidth
         }
-        attackerNameWrapper.add(getIcon(attacker)).padRight(5f)
-        val attackerLabelCell = attackerNameWrapper.add(attackerLabel)
-        if (BattlefieldHud.enabled) attackerLabelCell.minWidth(0f).growX()
-        val attackerNameCell = add(attackerNameWrapper)
-        if (BattlefieldHud.enabled) attackerNameCell.minHeight(BattlefieldHud.points(30f)).growX()
 
-        val defenderNameWrapper = Table()
-        val defenderLabel = Label(defender.getCombatantName().tr(hideIcons = true), skin)
-        if (BattlefieldHud.enabled) {
-            defenderLabel.wrap = true
-            defenderLabel.setFontSize(BattlefieldHud.font(TextRole.Supporting))
-
+        val (attackerHeading, attackerWidth) = combatantHeading(attacker)
+        val (defenderHeading, defenderWidth) = combatantHeading(defender)
+        if (BattlefieldHud.enabled && (
+                attackerWidth > quarterScreen - BattlefieldHud.points(4f) ||
+                defenderWidth > quarterScreen - UiNavigation.minimumTouchSize() - BattlefieldHud.points(4f)
+            )) {
+            val headings = Table()
+            headings.add(attackerHeading).growX().row()
+            headings.add(defenderHeading).growX()
+            add(headings).colspan(2).width(battlefieldWidth() - BattlefieldHud.points(12f)).growX()
+        } else {
+            val attackerCell = add(attackerHeading)
+            val defenderCell = add(defenderHeading)
+            if (BattlefieldHud.enabled) {
+                attackerCell.minHeight(BattlefieldHud.points(30f)).growX()
+                defenderCell.minHeight(BattlefieldHud.points(30f)).growX()
+            }
         }
-        defenderNameWrapper.add(getIcon(defender)).padRight(5f)
-
-        val defenderLabelCell = defenderNameWrapper.add(defenderLabel)
-        if (BattlefieldHud.enabled) defenderLabelCell.minWidth(0f).growX()
-        val defenderNameCell = add(defenderNameWrapper)
-        if (BattlefieldHud.enabled) defenderNameCell.minHeight(BattlefieldHud.points(30f)).growX()
         row()
 
         addSeparator().pad(0f)

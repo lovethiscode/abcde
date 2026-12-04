@@ -436,6 +436,7 @@ internal class CityWorkbench(
         val selected = screen.selectedConstruction
         val selectedTile = screen.selectedTile
         lastContentKey = "$page:$cityPage:${selected?.name ?: ""}:${selectedTile?.position() ?: ""}:$manageOpen"
+        var tileActions: Table? = null
         when {
             manageOpen -> {
                 panel.add(phoneDetailHeader("City management")).growX().minHeight(44f).pad(4f, 12f, 4f, 12f).row()
@@ -446,7 +447,7 @@ internal class CityWorkbench(
             }
             selectedTile != null -> {
                 panel.add(phoneDetailHeader("Tile")).growX().minHeight(44f).pad(4f, 12f, 4f, 12f).row()
-                tile.update(selectedTile)
+                tileActions = tile.updateForPhone(selectedTile)
                 content.add(tile).row()
             }
             selected != null -> {
@@ -488,7 +489,9 @@ internal class CityWorkbench(
             }
         }
         panel.add(contentPane).grow().minSize(0f).row()
-        if (selected != null) {
+        if (tileActions?.hasChildren() == true) {
+            panel.add(tileActions).growX().pad(4f, 12f, 8f, 12f).row()
+        } else if (selected != null) {
             val actions = if (city.constructions.isBuilt(selected.name)) detail.fixedWorkbenchActions()
                 else constructions.workbenchActions(selected)
             if (actions.hasChildren()) panel.add(actions).growX().pad(8f, 12f, 8f, 12f).row()

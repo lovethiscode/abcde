@@ -269,8 +269,9 @@ class NewGameScreen(
             add().growX()
             newGameOptionsTable.createBaseRulesetSelector()?.let {
                 SinglePlayerSetup.style(it, formFont)
-                add(it).width(if (stackedLayout) minOf(190f, (this@NewGameScreen.stage.width - closeButton.prefWidth - 64f) * .42f) else 190f)
-                    .minHeight(44f).padLeft(16f)
+                val availableWidth = this@NewGameScreen.stage.width - closeButton.prefWidth - 64f
+                add(it).minWidth(0f).maxWidth(availableWidth.coerceAtLeast(0f))
+                    .minHeight(UiNavigation.minimumTouchSize()).padLeft(16f)
             }
         }
         UiNavigation.styleBackButton(closeButton)
@@ -295,6 +296,8 @@ class NewGameScreen(
             else add(ScrollPane(editor).apply {
                 setScrollingDisabled(true, false)
                 setOverscroll(false, false)
+                // The short option columns should stop where the player lifts their finger.
+                setFlingTime(0f)
             }).grow()
         }
         val editors = listOf(

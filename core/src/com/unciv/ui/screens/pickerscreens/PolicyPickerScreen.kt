@@ -103,6 +103,7 @@ class PolicyPickerScreen(
         name = id
         setScrollingDisabled(true, false)
         setOverscroll(false, false)
+        if (UiNavigation.isMobile) setFlingTime(0f)
         setFadeScrollBars(false)
         style = ScrollPane.ScrollPaneStyle(style).apply {
             if (UiNavigation.isMobile) {
@@ -491,27 +492,34 @@ class PolicyPickerScreen(
         detailScroll = scroll
         add(scroll).grow().minWidth(0f).minHeight(0f).row()
         val controls = Table().apply {
-            add(ruleLine()).growX().height(u(1f)).colspan(2).padTop(u(10f)).padBottom(u(10f)).row()
-            appearance.decorate(rightSideButton,primary=true,size=UiTypography.size(TextRole.Control, unit = 1f, legacySize = 13))
-            rightSideButton.setText(when {
-                busy -> "Adopting policy…".tr()
-                pickable(policy) -> (if (policies.freePolicies > 0) "Adopt free policy" else if (policy is PolicyBranch) "Adopt branch" else "Adopt policy").tr()
-                else -> stateText(policy)
-            })
-            rightSideButton.touchable = Touchable.enabled
-            rightSideButton.isDisabled = !pickable(policy)
-            add(rightSideButton).growX().minWidth(0f).height(u(48f))
-            if (!metrics.compact) row()
-            add(action("Civilopedia", "ui-policy-civilopedia") { openCivilopedia(policy.makeLink()) }).minWidth(0f).height(u(44f))
-                .apply { if (!metrics.compact) growX() else padLeft(u(5f)) }
-            row()
-            val cost = when {
-                policies.isAdopted(policy.name) -> "Policy effects remain active".tr()
-                policy.policyBranchType == PolicyBranchType.BranchComplete -> "Completion rewards are granted automatically".tr()
-                policies.freePolicies > 0 -> "Uses 1 free policy — no Culture cost".tr()
-                else -> "Cost: [${policies.getCultureNeededForNextPolicy()}] Culture · Available: [${policies.storedCulture}]".tr()
+            val canAdopt = pickable(policy)
+            val showAdopt = canAdopt || busy
+            val sideBySide = metrics.compact && showAdopt
+            val columns = if (sideBySide) 2 else 1
+            add(ruleLine()).growX().height(u(1f)).colspan(columns).padTop(u(10f)).padBottom(u(10f)).row()
+            rightSideButton.isDisabled = !canAdopt
+            if (showAdopt) {
+                appearance.decorate(rightSideButton, primary = true,
+                    size = UiTypography.size(TextRole.Control, unit = 1f, legacySize = 13))
+                rightSideButton.setText(when {
+                    busy -> "Adopting policy…"
+                    policies.freePolicies > 0 -> "Adopt free policy"
+                    policy is PolicyBranch -> "Adopt branch"
+                    else -> "Adopt policy"
+                }.tr())
+                rightSideButton.touchable = Touchable.enabled
+                add(rightSideButton).growX().minWidth(0f).height(u(48f))
+                if (!sideBySide) row()
             }
-            add(label(cost,UiTypography.size(TextRole.Body, unit = 1f, legacySize = 11),appearance.muted,true)).colspan(if(metrics.compact)2 else 1).growX().padTop(u(6f))
+            add(action("Civilopedia", "ui-policy-civilopedia") { openCivilopedia(policy.makeLink()) }).minWidth(0f).height(u(44f))
+                .apply { if (sideBySide) padLeft(u(5f)) else growX() }
+            if (showAdopt) {
+                row()
+                val cost = if (policies.freePolicies > 0) "Uses 1 free policy — no Culture cost".tr()
+                    else "Cost: [${policies.getCultureNeededForNextPolicy()}] Culture · Available: [${policies.storedCulture}]".tr()
+                add(label(cost, UiTypography.size(TextRole.Body, unit = 1f, legacySize = 11), appearance.muted, true))
+                    .colspan(columns).growX().padTop(u(6f))
+            }
         }
         add(controls).growX().minWidth(0f)
     }

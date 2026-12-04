@@ -66,45 +66,48 @@ internal object SinglePlayerSetup {
                 over = down
                 disabled = surface(ExpeditionBlueTheme.panel)
             }
-            is SelectBox<*> -> actor.style = SelectBox.SelectBoxStyle(actor.style).apply {
-                this.font = controlFont
-                listStyle = ListStyle(listStyle).apply {
+            is SelectBox<*> -> {
+                if (UiNavigation.isMobile) actor.scrollPane.setFlingTime(0f)
+                actor.style = SelectBox.SelectBoxStyle(actor.style).apply {
                     this.font = controlFont
-                    if (UiNavigation.isMobile) {
-                        val original = selection
-                        selection = object : BaseDrawable(original) {
-                            init {
-                                val padding = ((UiNavigation.minimumTouchSize() -
-                                    (controlFont.capHeight - 2f * controlFont.descent)) / 2f).coerceAtLeast(0f)
-                                topHeight = maxOf(topHeight, padding)
-                                bottomHeight = maxOf(bottomHeight, padding)
-                            }
-                            override fun draw(batch: com.badlogic.gdx.graphics.g2d.Batch, x: Float, y: Float, width: Float, height: Float) {
-                                original.draw(batch, x, y, width, height)
+                    listStyle = ListStyle(listStyle).apply {
+                        this.font = controlFont
+                        if (UiNavigation.isMobile) {
+                            val original = selection
+                            selection = object : BaseDrawable(original) {
+                                init {
+                                    val padding = ((UiNavigation.minimumTouchSize() -
+                                        (controlFont.capHeight - 2f * controlFont.descent)) / 2f).coerceAtLeast(0f)
+                                    topHeight = maxOf(topHeight, padding)
+                                    bottomHeight = maxOf(bottomHeight, padding)
+                                }
+                                override fun draw(batch: com.badlogic.gdx.graphics.g2d.Batch, x: Float, y: Float, width: Float, height: Float) {
+                                    original.draw(batch, x, y, width, height)
+                                }
                             }
                         }
                     }
-                }
-                val body = surface(ExpeditionBlueTheme.background, ExpeditionBlueTheme.border)
-                val iconName = when (actor.name) {
-                    "setup-field-Difficulty" -> "OtherIcons/Capital"
-                    "setup-field-Game Speed" -> "OtherIcons/Timer"
-                    "setup-field-Starting Era" -> "VictoryTypeIcons/Time"
-                    "setup-field-City-States" -> "OtherIcons/Cities"
-                    else -> null
-                }
-                val icon = iconName?.let { ImageGetter.getDrawable(it).tint(ExpeditionBlueTheme.gold) }
-                val arrow = ImageGetter.getDrawable("OtherIcons/ArrowRight").tint(ExpeditionBlueTheme.text) as TransformDrawable
-                background = object : BaseDrawable(body) {
-                    init { leftWidth = if (icon == null) 10f else 38f; rightWidth = 28f; topHeight = 8f; bottomHeight = 8f }
-                    override fun draw(batch: com.badlogic.gdx.graphics.g2d.Batch, x: Float, y: Float, width: Float, height: Float) {
-                        body.draw(batch, x, y, width, height)
-                        icon?.draw(batch, x + 10f, y + height / 2f - 9f, 18f, 18f)
-                        arrow.draw(batch, x + width - 24f, y + height / 2f - 7f, 7f, 7f, 14f, 14f, 1f, 1f, -90f)
+                    val body = surface(ExpeditionBlueTheme.background, ExpeditionBlueTheme.border)
+                    val iconName = when (actor.name) {
+                        "setup-field-Difficulty" -> "OtherIcons/Capital"
+                        "setup-field-Game Speed" -> "OtherIcons/Timer"
+                        "setup-field-Starting Era" -> "VictoryTypeIcons/Time"
+                        "setup-field-City-States" -> "OtherIcons/Cities"
+                        else -> null
                     }
+                    val icon = iconName?.let { ImageGetter.getDrawable(it).tint(ExpeditionBlueTheme.gold) }
+                    val arrow = ImageGetter.getDrawable("OtherIcons/ArrowRight").tint(ExpeditionBlueTheme.text) as TransformDrawable
+                    background = object : BaseDrawable(body) {
+                        init { leftWidth = if (icon == null) 10f else 38f; rightWidth = 28f; topHeight = 8f; bottomHeight = 8f }
+                        override fun draw(batch: com.badlogic.gdx.graphics.g2d.Batch, x: Float, y: Float, width: Float, height: Float) {
+                            body.draw(batch, x, y, width, height)
+                            icon?.draw(batch, x + 10f, y + height / 2f - 9f, 18f, 18f)
+                            arrow.draw(batch, x + width - 24f, y + height / 2f - 7f, 7f, 7f, 14f, 14f, 1f, 1f, -90f)
+                        }
+                    }
+                    backgroundOver = background
+                    backgroundOpen = background
                 }
-                backgroundOver = background
-                backgroundOpen = background
             }
             is TextField -> actor.style = TextField.TextFieldStyle(actor.style).apply { this.font = controlFont }
             is IconTextButton -> actor.style = Button.ButtonStyle(actor.style).apply {

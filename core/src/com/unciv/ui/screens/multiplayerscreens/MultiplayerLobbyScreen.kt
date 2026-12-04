@@ -795,11 +795,11 @@ class MultiplayerLobbyScreen(private val session: LobbySession, initial: LobbyRo
                 }
             }
             add(civilization).minWidth(0f).growX()
-            if (!empty) add(Table().apply {
-                if (s.human && s.ready)
+            if (!empty && s.human) add(Table().apply {
+                if (s.ready)
                     add(ImageGetter.getImage("OtherIcons/Checkmark",ExpeditionBlueTheme.success)).size(18f).padRight(5f)
-                add((if (!s.human) "AI" else if (s.ready) "Prepared" else "Not ready")
-                    .toLabel(if (s.human && s.ready) ExpeditionBlueTheme.success else ExpeditionBlueTheme.muted, UiTypography.size(TextRole.Control, legacySize = 16))
+                add((if (s.ready) "Prepared" else "Not ready")
+                    .toLabel(if (s.ready) ExpeditionBlueTheme.success else ExpeditionBlueTheme.muted, UiTypography.size(TextRole.Control, legacySize = 16))
                     .apply { wrap = false })
             }).minWidth(72f).padLeft(8f)
             if (!mine && r.hostId == userId && own != null && r.state == "WAITING") {
