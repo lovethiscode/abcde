@@ -109,18 +109,42 @@ class TechManager : IsPartOfGameInfoSerialization {
 
     @Readonly
     fun costOfTech(techName: String): Int {
+        var techCost = baseResearchCost(techName)
+        val cityMultiplier = researchCostCityMultiplier()
+        civInfo.forEachMatchingUnique(UniqueType.LessTechCost) { unique -> techCost *= unique.params[0].toPercent() }
+        return (techCost * cityMultiplier).toInt()
+    }
+
+    // The atlas estimates routes to many technologies against the same civilization state.
+    @Readonly
+    internal fun researchCosts(): Map<String, Int> {
+        val cityMultiplier = researchCostCityMultiplier()
+        val modifiers = ArrayList<Float>()
+        civInfo.forEachMatchingUnique(UniqueType.LessTechCost) { unique -> modifiers.add(unique.params[0].toPercent()) }
+        return getRuleset().technologies.keys.associateWith { techName ->
+            var techCost = baseResearchCost(techName)
+            // Preserve the order of the floating-point operations in costOfTech.
+            for (modifier in modifiers) techCost *= modifier
+            (techCost * cityMultiplier).toInt()
+        }
+    }
+
+    @Readonly
+    private fun baseResearchCost(techName: String): Float {
         var techCost = getRuleset().technologies[techName]!!.cost.toFloat()
         if (civInfo.isHuman())
             techCost *= civInfo.getDifficulty().researchCostModifier
         techCost *= civInfo.gameInfo.speed.scienceCostModifier
         techCost /= getScienceModifier(techName)
+        return techCost * civInfo.gameInfo.tileMap.mapParameters.mapSize.getPredefinedOrNextSmaller().techCostMultiplier
+    }
+
+    @Readonly
+    private fun researchCostCityMultiplier(): Float {
         val mapSizePredef = civInfo.gameInfo.tileMap.mapParameters.mapSize.getPredefinedOrNextSmaller()
-        techCost *= mapSizePredef.techCostMultiplier
         var cityModifier = (civInfo.cities.count { !it.isPuppet } - 1) * mapSizePredef.techCostPerCityModifier
         civInfo.forEachMatchingUnique(UniqueType.LessTechCostFromCities) { unique -> cityModifier *= 1 - unique.params[0].toFloat() / 100 }
-        civInfo.forEachMatchingUnique(UniqueType.LessTechCost) { unique -> techCost *= unique.params[0].toPercent() }
-        techCost *= 1 + cityModifier
-        return techCost.toInt()
+        return 1 + cityModifier
     }
 
     @Readonly
@@ -138,14 +162,20 @@ class TechManager : IsPartOfGameInfoSerialization {
     // Was once duplicated as fun scienceSpentOnTech(tech: String): Int
 
     @Readonly
-    fun remainingScienceToTech(techName: String): Int {
+    fun remainingScienceToTech(techName: String): Int = remainingScienceToTech(techName, costOfTech(techName))
+
+    @Readonly
+    private fun remainingScienceToTech(techName: String, cost: Int): Int {
         val spareScience = if (canBeResearched(techName)) getOverflowScience() else 0
-        return costOfTech(techName) - researchOfTech(techName) - spareScience
+        return cost - researchOfTech(techName) - spareScience
     }
 
     @Readonly
-    fun turnsToTech(techName: String): String {
-        val remainingCost = remainingScienceToTech(techName).toDouble()
+    fun turnsToTech(techName: String): String = turnsToTech(techName, costOfTech(techName))
+
+    @Readonly
+    internal fun turnsToTech(techName: String, cost: Int): String {
+        val remainingCost = remainingScienceToTech(techName, cost).toDouble()
         return when {
             remainingCost <= 0f -> (0).tr()
             civInfo.stats.statsForNextTurn.science <= 0f -> Fonts.infinity.toString()

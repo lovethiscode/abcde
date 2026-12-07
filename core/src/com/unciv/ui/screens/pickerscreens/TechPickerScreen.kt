@@ -43,6 +43,7 @@ class TechPickerScreen(
     centerOnTech: Technology? = null,
 ) : PickerScreen() {
     private val civTech = civInfo.tech
+    private var researchCosts: Map<String, Int>? = null
     private val ruleset = civInfo.gameInfo.ruleset
     private val freeTechPick = civTech.freeTechs > 0
     private val militaryImprovements = CivilWarCampaign.isActive(civInfo.gameInfo)
@@ -213,6 +214,7 @@ class TechPickerScreen(
     }
 
     private fun build() {
+        researchCosts = null
         root.clearChildren()
         root.pad(u(if (metrics.compact) 6f else 10f), u(metrics.padding), u(if (metrics.compact) 6f else 12f), u(metrics.padding))
         buildHeader()
@@ -243,12 +245,12 @@ class TechPickerScreen(
                 freeTechPick -> "[${civTech.freeTechs}] free technologies remaining".tr()
                 !GUI.isAllowedChangeState() -> "View only — research cannot be changed".tr()
                 current == null -> "No research selected".tr()
-                else -> current.name.tr(hideIcons = true) + " · " + turnsLabel(civTech.turnsToTech(current.name)).tr()
+                else -> current.name.tr(hideIcons = true) + " · " + turnsLabel(turnsToTech(current.name)).tr()
             }
             add(label(summary, TextRole.Supporting, appearance.muted).apply { setEllipsis(true) }).growX().minWidth(0f).left()
             if (current != null && !freeTechPick && GUI.isAllowedChangeState()) {
                 row()
-                val cost = civTech.costOfTech(current.name).coerceAtLeast(1)
+                val cost = techCost(current.name).coerceAtLeast(1)
                 val progress = ImageGetter.ProgressBar(u(72f), u(3f), false).setBackground(appearance.line)
                     .setProgress(appearance.gold, (civTech.researchOfTech(current.name).toFloat() / cost).coerceIn(0f, 1f))
                 add(progress).width(u(72f)).height(u(3f)).left().padTop(u(2f))
@@ -386,7 +388,7 @@ class TechPickerScreen(
                 add(label("Repeatable", TextRole.Supporting, appearance.muted)).padLeft(u(5f))
         }
         val summary = Table().apply {
-            add(label(nodeState(tech), TextRole.CompactData, stateColor(tech)).apply { name = "state"; setEllipsis(true) })
+            add(label("", TextRole.CompactData).apply { name = "state"; setEllipsis(true) })
                 .growX().minWidth(0f).left()
             add(icons).height(u(18f)).right()
         }
@@ -455,6 +457,13 @@ class TechPickerScreen(
         add(pictogram(ImageGetter.getTechIconPortrait(tech.name, u(size*.65f)))).size(u(size*.65f))
     }
 
+    private fun techCost(techName: String): Int {
+        val costs = researchCosts ?: civTech.researchCosts().also { researchCosts = it }
+        return costs.getValue(techName)
+    }
+
+    private fun turnsToTech(techName: String) = civTech.turnsToTech(techName, techCost(techName))
+
     private fun done(tech: Technology) = civTech.isResearched(tech.name) && !tech.isContinuallyResearchable()
     private fun stateColor(tech: Technology): Color = when {
         done(tech) -> appearance.good
@@ -473,7 +482,7 @@ class TechPickerScreen(
             else -> "Requires prerequisites".tr()
         }
         val turns = if (canResearchNow || (!freeTechPick && tech.name in draft)) {
-            civTech.turnsToTech(tech.name)
+            turnsToTech(tech.name)
         } else {
             val path = civTech.getRequiredTechsToDestination(tech).map { it.name }
             if (path.isEmpty()) return "Unavailable".tr()
@@ -585,8 +594,10 @@ class TechPickerScreen(
     }
 
     private fun selectTechnology(tech: Technology, center: Boolean = false) {
-        if (civInfo.gameInfo.gameParameters.godMode && selectedTech == tech && !civTech.isResearched(tech.name) && GUI.isAllowedChangeState())
+        if (civInfo.gameInfo.gameParameters.godMode && selectedTech == tech && !civTech.isResearched(tech.name) && GUI.isAllowedChangeState()) {
             civTech.addTechnology(tech.name)
+            researchCosts = null
+        }
         selectedTech = tech
         activeEra = tech.era()
         nodes.forEach { (name,node) -> ruleset.technologies[name]?.let { decorateNode(node,it) } }
@@ -714,9 +725,9 @@ class TechPickerScreen(
         }
         content.add(title).padBottom(u(if(metrics.compact)6f else 12f)).row()
         if (metrics.compact) {
-            content.add(label("${civTech.costOfTech(tech.name).tr()} ${Fonts.science} · ${nodeState(tech)}",TextRole.CompactData,stateColor(tech),true)).row()
+            content.add(label("${techCost(tech.name).tr()} ${Fonts.science} · ${nodeState(tech)}",TextRole.CompactData,stateColor(tech),true)).row()
         } else {
-            content.add(label("{Research cost}  ${civTech.costOfTech(tech.name).tr()} ${Fonts.science}",TextRole.Supporting)).row()
+            content.add(label("{Research cost}  ${techCost(tech.name).tr()} ${Fonts.science}",TextRole.Supporting)).row()
             content.add(label(nodeState(tech),TextRole.Supporting,stateColor(tech),true)).padTop(u(5f)).row()
         }
         fun heading(text: String) { content.add(label(text,detailHeadingRole)).padTop(u(if(metrics.compact)8f else 20f)).padBottom(u(if(metrics.compact)4f else 7f)).row() }
@@ -857,7 +868,7 @@ class TechPickerScreen(
         }
     }
     private fun routeTurns(plan: List<String>): String {
-        val remaining = (plan.sumOf { civTech.costOfTech(it)-civTech.researchOfTech(it) }-civTech.getOverflowScience()).coerceAtLeast(0)
+        val remaining = (plan.sumOf { techCost(it)-civTech.researchOfTech(it) }-civTech.getOverflowScience()).coerceAtLeast(0)
         val science = civInfo.stats.statsForNextTurn.science
         return if(remaining==0) "0" else if(science<=0f) Fonts.infinity.toString() else ceil(remaining/science.toDouble()).toInt().tr()
     }
@@ -1000,7 +1011,7 @@ class TechPickerScreen(
             val tech = ruleset.technologies[name] ?: return@forEachIndexed
             val row = Table().apply {
                 add(label((index+1).toString(),TextRole.Supporting,appearance.gold)).width(u(22f))
-                add(action("${name.tr(hideIcons = true)}\n${turnsLabel(civTech.turnsToTech(name)).tr()}","ui-tech-queue-select:$name") {
+                add(action("${name.tr(hideIcons = true)}\n${turnsLabel(turnsToTech(name)).tr()}","ui-tech-queue-select:$name") {
                     selectTechnology(tech,true); overlay=if(metrics.stacked)"details" else null; showBody()
                 }).growX().minWidth(0f).height(u(58f))
                 val move = action("Move up","ui-tech-queue-up:$name",outlined=true) {
@@ -1034,7 +1045,7 @@ class TechPickerScreen(
 
     private fun buildDetailMetadata(tech: Technology, inline: Boolean = false): Table = Table().apply {
         val block = researchBlock(tech)
-        val cost = label(if (freeTechPick) "No science cost" else "${civTech.costOfTech(tech.name).tr()} ${Fonts.science}",
+        val cost = label(if (freeTechPick) "No science cost" else "${techCost(tech.name).tr()} ${Fonts.science}",
             TextRole.Supporting, appearance.gold, true)
         val state = label(block ?: nodeState(tech), TextRole.Supporting,
             if (block == null) stateColor(tech) else appearance.muted, true)
@@ -1272,7 +1283,7 @@ class TechPickerScreen(
             button.add(techDisc(tech, 22f)).size(u(22f)).padRight(u(8f))
             button.label.setAlignment(Align.left)
             button.add(button.label).growX().minWidth(0f).left()
-            button.add(label(turnsLabel(civTech.turnsToTech(name)), TextRole.Body,
+            button.add(label(turnsLabel(turnsToTech(name)), TextRole.Body,
                 appearance.text, true)).width(u(if (metrics.stacked) 76f else 86f)).right().padLeft(u(4f))
             rows.add(button).minHeight(minimumActionSize()).row()
         }
@@ -1308,7 +1319,7 @@ class TechPickerScreen(
             add(techDisc(tech, 32f)).size(u(32f)).padRight(u(8f))
             add(label(name, TextRole.SectionTitle, wrap = true)).growX().minWidth(0f).left()
         }).row()
-        content.add(label("Queue position [${index + 1}] · [${civTech.turnsToTech(name)}] turns for this item", TextRole.Supporting, appearance.muted, true))
+        content.add(label("Queue position [${index + 1}] · [${turnsToTech(name)}] turns for this item", TextRole.Supporting, appearance.muted, true))
             .padTop(u(4f)).row()
         content.add(label("Prerequisite technologies", TextRole.SectionTitle, wrap = true)).padTop(u(12f)).padBottom(u(4f)).row()
         val prerequisites = tech.prerequisites.filterNot { civTech.isResearched(it) }
