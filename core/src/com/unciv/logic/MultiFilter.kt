@@ -6,13 +6,16 @@ import yairm210.purity.annotations.Pure
 
 object MultiFilter {
     private const val andPrefixChar = '{'
-    private const val andPrefix = andPrefixChar.toString()
-    private const val andSeparator = "} {"
     private const val andSuffixChar = '}'
-    private const val andSuffix = andSuffixChar.toString()
-    private const val notPrefix = "non-["
     private const val notSuffixChar = ']'
-    private const val notSuffix = notSuffixChar.toString()
+
+    // Initialize the string delimiters once. Inlining them makes the iOS release string
+    // transform decode them for every tile match, including matches that use simple filters.
+    private val andPrefix = andPrefixChar.toString()
+    private val andSeparator = "} {"
+    private val andSuffix = andSuffixChar.toString()
+    private val notPrefix = "non-["
+    private val notSuffix = notSuffixChar.toString()
 
     /**
      *  Implements `and` and `not` logic on top of a [filterFunction].
