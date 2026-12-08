@@ -258,6 +258,30 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
             if (BattlefieldHud.enabled) quarterScreen - BattlefieldHud.points(8f) else 120f,
             if (BattlefieldHud.enabled) BattlefieldHud.points(4f) else 4f)
 
+    /**
+     * Compact combatant header: nation/unit icon beside a two-line name stack.
+     * Civ name sits above the unit/city name; when they match (typical city-state city),
+     * only one line is shown to avoid wasting vertical space on small screens.
+     */
+    private fun createCombatantHeader(combatantView: CombatantView): Table {
+        val civName = combatantView.getCivInfo().civName
+        val combatantName = combatantView.getCombatantName()
+        val names = Table()
+        if (civName != combatantName) {
+            names.add(
+                civName.toLabel(Color.LIGHT_GRAY, fontSize = UiTypography.size(TextRole.Supporting, legacySize = 14), hideIcons = true).apply { wrap = true }
+            ).left().growX().row()
+        }
+        names.add(
+            combatantName.toLabel(hideIcons = true, role = TextRole.Body).apply { wrap = true }
+        ).left().growX()
+
+        return Table().apply {
+            add(getIcon(combatantView)).padRight(5f)
+            add(names).left().growX().width(quarterScreen)
+        }
+    }
+
     private fun getModifierTable(key: String, value: Int) = Table().apply {
         val description = if (key.startsWith("vs "))
             ("vs [" + key.drop(3) + "]").tr()
@@ -300,39 +324,37 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
     ) {
         clear()
 
-        fun combatantHeading(combatant: CombatantView): Pair<Table, Float> {
-            val heading = Table()
-            val label = combatant.getCombatantName().toLabel(hideIcons = true, role = TextRole.Body)
-            if (BattlefieldHud.enabled) label.setFontSize(BattlefieldHud.font(TextRole.Supporting))
-            heading.add(getIcon(combatant)).padRight(5f)
-            val labelCell = heading.add(label)
-            val preferredWidth = heading.prefWidth
-            if (BattlefieldHud.enabled) {
+        if (!BattlefieldHud.enabled) {
+            add(createCombatantHeader(attacker))
+            add(createCombatantHeader(defender)).row()
+        } else {
+            fun combatantHeading(combatant: CombatantView): Pair<Table, Float> {
+                val heading = Table()
+                val label = combatant.getCombatantName().toLabel(hideIcons = true, role = TextRole.Body)
+                label.setFontSize(BattlefieldHud.font(TextRole.Supporting))
+                heading.add(getIcon(combatant)).padRight(5f)
+                val labelCell = heading.add(label)
+                val preferredWidth = heading.prefWidth
                 label.wrap = true
                 labelCell.minWidth(0f).growX()
+                return heading to preferredWidth
             }
-            return heading to preferredWidth
-        }
 
-        val (attackerHeading, attackerWidth) = combatantHeading(attacker)
-        val (defenderHeading, defenderWidth) = combatantHeading(defender)
-        if (BattlefieldHud.enabled && (
-                attackerWidth > quarterScreen - BattlefieldHud.points(4f) ||
+            val (attackerHeading, attackerWidth) = combatantHeading(attacker)
+            val (defenderHeading, defenderWidth) = combatantHeading(defender)
+            if (attackerWidth > quarterScreen - BattlefieldHud.points(4f) ||
                 defenderWidth > quarterScreen - UiNavigation.minimumTouchSize() - BattlefieldHud.points(4f)
-            )) {
-            val headings = Table()
-            headings.add(attackerHeading).growX().row()
-            headings.add(defenderHeading).growX()
-            add(headings).colspan(2).width(battlefieldWidth() - BattlefieldHud.points(12f)).growX()
-        } else {
-            val attackerCell = add(attackerHeading)
-            val defenderCell = add(defenderHeading)
-            if (BattlefieldHud.enabled) {
-                attackerCell.minHeight(BattlefieldHud.points(30f)).growX()
-                defenderCell.minHeight(BattlefieldHud.points(30f)).growX()
+            ) {
+                val headings = Table()
+                headings.add(attackerHeading).growX().row()
+                headings.add(defenderHeading).growX()
+                add(headings).colspan(2).width(battlefieldWidth() - BattlefieldHud.points(12f)).growX()
+            } else {
+                add(attackerHeading).minHeight(BattlefieldHud.points(30f)).growX()
+                add(defenderHeading).minHeight(BattlefieldHud.points(30f)).growX()
             }
+            row()
         }
-        row()
 
         addSeparator().pad(0f)
 
@@ -502,12 +524,16 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         val attackerView = attacker.getUnitView().tryGetMapUnitView()!!
         clear()
 
-        val attackerNameWrapper = Table()
-        val attackerLabel = attacker.getCombatantName().toLabel(hideIcons = true, role = TextRole.Body)
-        attackerNameWrapper.add(getIcon(attacker)).padRight(5f)
-        val attackerLabelCell = attackerNameWrapper.add(attackerLabel)
-        if (BattlefieldHud.enabled) attackerLabelCell.minWidth(0f).growX()
-        add(attackerNameWrapper)
+        if (!BattlefieldHud.enabled) {
+            add(createCombatantHeader(attacker))
+        } else {
+            val attackerNameWrapper = Table()
+            val attackerLabel = attacker.getCombatantName().toLabel(hideIcons = true, role = TextRole.Body)
+            attackerNameWrapper.add(getIcon(attacker)).padRight(5f)
+            val attackerLabelCell = attackerNameWrapper.add(attackerLabel)
+            attackerLabelCell.minWidth(0f).growX()
+            add(attackerNameWrapper)
+        }
 
         val canNuke = attackerView.mayUseNuke(targetTileView)
 
@@ -517,10 +543,11 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         val defenderRows = targetTileView.getExploredTilesInDistance(blastRadius)
             .mapNotNull { tryGetDefenderAtTile(it, true) }
             .map { defender ->
-                Table().apply {
+                if (!BattlefieldHud.enabled) createCombatantHeader(defender)
+                else Table().apply {
                     add(getIcon(defender)).padRight(5f)
-                    val label = defender.getCombatantName().toLabel(hideIcons = true, role = TextRole.Body)
-                    add(label).apply { if (BattlefieldHud.enabled) minWidth(0f).growX() }
+                    add(defender.getCombatantName().toLabel(hideIcons = true, role = TextRole.Body))
+                        .minWidth(0f).growX()
                 }
             }.toList()
         val defendersScroll = createModifiersScroll(defenderRows, leftAligned = true)
@@ -589,12 +616,16 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         val attackerView = attacker.getUnitView().tryGetMapUnitView()!!
         clear()
 
-        val attackerNameWrapper = Table()
-        val attackerLabel = attacker.getCombatantName().toLabel(hideIcons = true, role = TextRole.Body)
-        attackerNameWrapper.add(getIcon(attacker)).padRight(5f)
-        val attackerLabelCell = attackerNameWrapper.add(attackerLabel)
-        if (BattlefieldHud.enabled) attackerLabelCell.minWidth(0f).growX()
-        add(attackerNameWrapper)
+        if (!BattlefieldHud.enabled) {
+            add(createCombatantHeader(attacker))
+        } else {
+            val attackerNameWrapper = Table()
+            val attackerLabel = attacker.getCombatantName().toLabel(hideIcons = true, role = TextRole.Body)
+            attackerNameWrapper.add(getIcon(attacker)).padRight(5f)
+            val attackerLabelCell = attackerNameWrapper.add(attackerLabel)
+            attackerLabelCell.minWidth(0f).growX()
+            add(attackerNameWrapper)
+        }
 
         val canAttack = attackerView.canAttack()
 

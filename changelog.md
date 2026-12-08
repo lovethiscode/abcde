@@ -1,3 +1,29 @@
+## 5.0.6
+
+CPU performance improvments
+
+Console command to force units of other civs to do actions - By SomeTroglodyte
+
+Many small LLM changes - By Qualia-Li
+
+Memory performance improvements - By christophermancini (new contributor!)
+
+Undim improvement icons on the next tile update - By alphaNumericEntity (new contributor!)
+
+## 5.0.5
+
+Show civilization name above unit/city in battle preview - By DavidZal
+
+Allow mapgenerator to track duplicate civs correctly - By SeventhM
+
+Fix global city filters using the counting civilization - By sanketpatel32 (new contributor!)
+
+Many small LLM changes - By Qualia-Li 
+
+Apply global "[relativeAmount] Strength" uniques to units - By ibrahim-iqbal
+
+Check "Can only attack [tileFilter] tiles" against the attacker's civ - By og-orca (new contributor!)
+
 ## 5.0.4
 
 Avoid ANRs

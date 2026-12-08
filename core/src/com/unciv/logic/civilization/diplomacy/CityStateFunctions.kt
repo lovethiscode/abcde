@@ -61,7 +61,7 @@ class CityStateFunctions(val civInfo: Civilization) {
         }
 
         // Unique unit for militaristic city-states
-        if (uniqueTypes.contains(UniqueType.CityStateMilitaryUnits)) {
+        if (uniqueTypes.contains(UniqueType.CityStateMilitaryUnits) || uniqueTypes.contains(UniqueType.CityStateMilitaryUnitsOld)) {
             val possibleUnits = possibleUnits()
             if (possibleUnits.isNotEmpty())
                 civInfo.cityStateUniqueUnit = possibleUnits.random(rng).name
@@ -79,37 +79,31 @@ class CityStateFunctions(val civInfo: Civilization) {
         val spies = capital.espionage.getAllStationedSpies().filter { it.action == SpyAction.RiggingElections }
         if (spies.isEmpty()) return
 
-        fun getVotesFromSpy(spy: Spy?): Float {
-            if (spy == null) return 20f
-            var votes = (civInfo.getDiplomacyManagerOrMeet(spy.civInfo).influence / 2)
+        fun getVotesFromSpy(spy: Spy): Float {
+            var votes = civInfo.getDiplomacyManagerOrMeet(spy.civInfo).influence / 2
             votes += (spy.getSkillModifierPercent() * spy.getEfficiencyModifier()).toFloat() // ranges from 30 to 90
-            return votes
+            return votes.coerceAtLeast(1f)
         }
 
-        val parties: MutableList<Spy?> = spies.toMutableList()
-        parties.add(null) // Null spy is a neuteral party in the election
+        // Civ V (CvMinorCivAI::DoElection): one of the rigging spies always wins (no neutral party)
         val randomSeed = capital.location.x * capital.location.y + 123f * civInfo.gameInfo.turns
-        val winner: Civilization? = parties.randomWeighted(Random(randomSeed.toInt()))  { getVotesFromSpy(it) }?.civInfo
-
-        // There may be no winner, in that case all spies will lose 5 influence
-        if (winner == null) {
-            // No spy won the election, the civs that tried to rig the election loose influence
-            for (spy in spies) {
-                civInfo.getDiplomacyManager(spy.civInfo)!!.addInfluence(-5f)
-                spy.civInfo.addNotification("Your spy lost the election in [$capital]!", capital.location, NotificationCategory.Espionage, NotificationIcon.Spy)
-            }
-            return
-        }
-
+        val winner: Civilization = spies.randomWeighted(Random(randomSeed.toInt())) { getVotesFromSpy(it) }.civInfo
         val allyCiv = civInfo.allyCiv
 
-        // Winning civ gets influence and all others loose influence
+        // Winning civ gains 20 influence; other known major civs lose up to 5 influence, floored at 0
         for (civ in civInfo.getKnownCivs().toList()) {
-            val influence = if (civ == winner) 20f else -5f
-            civInfo.getDiplomacyManager(civ)!!.addInfluence(influence)
-            if (civ == winner)  {
+            if (!civ.isMajorCiv) continue
+            val diplomacy = civInfo.getDiplomacyManager(civ)!!
+            if (civ == winner) {
+                diplomacy.addInfluence(20f)
                 civ.addNotification("Your spy successfully rigged the election in [${civInfo.civName}]!", capital.location, NotificationCategory.Espionage, NotificationIcon.Spy)
-            } else if (spies.any { it.civInfo == civ}) {
+                continue
+            }
+            val currentInfluence = diplomacy.getInfluence()
+            if (currentInfluence > 0f) {
+                diplomacy.setInfluence((currentInfluence - 5f).coerceAtLeast(0f))
+            }
+            if (spies.any { it.civInfo == civ }) {
                 civ.addNotification("Your spy lost the election in [${civInfo.civName}] to [${winner.civName}]!", capital.location, NotificationCategory.Espionage, NotificationIcon.Spy)
             } else if (civ == allyCiv) {
                 // If the previous ally has no spy in the city then we should notify them
@@ -144,6 +138,11 @@ class CityStateFunctions(val civInfo: Civilization) {
     fun giveMilitaryUnitToPatron(receivingCiv: Civilization) {
         val city = NextTurnAutomation.getForeignCityNearCapital(civInfo.getCapital(), receivingCiv)?.city ?: return
         val rng = civInfo.getDiplomacyManager(receivingCiv)!!.state.stateBasedRandom("CityStateFunctions.giveGreatPersonToPatron")
+        val relationship = civInfo.getDiplomacyManager(receivingCiv)!!.relationshipIgnoreAfraid()
+        val unitFilters = getMilitaryUnitBonuses(civInfo.cityStateType, relationship)
+            .filter { it.conditionalsApply(receivingCiv.state) }
+            .map { giftedUnitFilter(it) }
+            .toList()
 
         @Readonly
         fun giftableUniqueUnit(): BaseUnit? {
@@ -158,7 +157,8 @@ class CityStateFunctions(val civInfo: Civilization) {
         @Readonly
         fun randomGiftableUnit() =
                 city.cityConstructions.getConstructableUnits()
-                .filter { !it.isCivilian() && it.isLandUnit && it.uniqueTo == null }
+                .filter { it.uniqueTo == null }
+                .filter { unit -> unitFilters.any { unit.matchesFilter(it, receivingCiv.state) } }
                 // Does not make us go over any resource quota
                 .filter { unit -> unit.getResourceRequirementsPerTurn(receivingCiv.state).none {
                     it.value > 0 && receivingCiv.getResourceAmount(it.key) < it.value
@@ -938,5 +938,21 @@ class CityStateFunctions(val civInfo: Civilization) {
             return if (uniqueType == null) cityStateUniqueMap.getAllUniques()
             else cityStateUniqueMap.getUniques(uniqueType)
         }
+
+        /** The unit gifts a city-state of [cityStateType] provides at [relationshipLevel] */
+        @Readonly
+        fun getMilitaryUnitBonuses(cityStateType: CityStateType, relationshipLevel: RelationshipLevel): Sequence<Unique> =
+            getCityStateBonuses(cityStateType, relationshipLevel, UniqueType.CityStateMilitaryUnits) +
+                getCityStateBonuses(cityStateType, relationshipLevel, UniqueType.CityStateMilitaryUnitsOld)
+
+        /** The [baseUnitFilter][com.unciv.models.ruleset.unique.UniqueParameterType.BaseUnitFilter] of a unit gift unique */
+        @Readonly
+        fun giftedUnitFilter(unique: Unique): String =
+            if (unique.type == UniqueType.CityStateMilitaryUnitsOld) "{Military} {Land}"
+            else unique.params[0]
+
+        /** The turns between gifts of a unit gift unique */
+        @Readonly
+        fun giftedUnitTurns(unique: Unique): Int = unique.params.last().toInt()
     }
 }
