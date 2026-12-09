@@ -1,16 +1,16 @@
-// Run with `swift extraImages/generate-brand-assets.swift` on macOS.
-// AppIcon-1024.png is the only source; generated assets never redraw the approved art.
+// Run with `swift extraImages/generate-brand-assets.swift --icons-only` on macOS.
+// Use the upstream store icon as the source for all generated icon sizes.
 import AppKit
 
 let root = URL(fileURLWithPath: CommandLine.arguments[0]).standardizedFileURL
     .deletingLastPathComponent().deletingLastPathComponent()
-let source = root.appendingPathComponent("ios/app-store-assets/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png")
+let source = root.appendingPathComponent("android/uncivicon-playstore.png")
 guard let artwork = NSImage(contentsOf: source) else { fatalError("Cannot read \(source.path)") }
-let background = NSColor(srgbRed: 34/255, green: 36/255, blue: 60/255, alpha: 1)
+let background = NSColor(srgbRed: 219/255, green: 206/255, blue: 181/255, alpha: 1)
+let iconsOnly = CommandLine.arguments.dropFirst().contains("--icons-only")
 var exported = 0
 
 func raster(width: Int, height: Int, transparent: Bool = false,
-            circle: Bool = false, contentScale: CGFloat = 1,
             alignment: CGFloat = 0.5) -> NSBitmapImageRep {
     let context = CGContext(data: nil, width: width, height: height,
         bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
@@ -22,8 +22,7 @@ func raster(width: Int, height: Int, transparent: Bool = false,
     NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: true)
     let bounds = CGRect(x: 0, y: 0, width: width, height: height)
     if !transparent { context.setFillColor(background.cgColor); context.fill(bounds) }
-    if circle { context.addEllipse(in: bounds); context.clip() }
-    let side = CGFloat(min(width, height)) * contentScale
+    let side = CGFloat(min(width, height))
     let imageRect = CGRect(x: (CGFloat(width) - side) * alignment,
         y: (CGFloat(height) - side) / 2, width: side, height: side)
     artwork.draw(in: imageRect, from: .zero, operation: .sourceOver, fraction: 1,
@@ -33,9 +32,9 @@ func raster(width: Int, height: Int, transparent: Bool = false,
 }
 
 func save(_ path: String, width: Int, height: Int? = nil, transparent: Bool = false,
-          circle: Bool = false, contentScale: CGFloat = 1, alignment: CGFloat = 0.5) throws {
+          alignment: CGFloat = 0.5) throws {
     let bitmap = raster(width: width, height: height ?? width, transparent: transparent,
-        circle: circle, contentScale: contentScale, alignment: alignment)
+        alignment: alignment)
     let jpeg = path.lowercased().hasSuffix(".jpg")
     let data = bitmap.representation(using: jpeg ? .jpeg : .png,
         properties: jpeg ? [.compressionFactor: 0.95] : [:])!
@@ -74,19 +73,9 @@ func saveICO(_ path: String, sizes: [Int]) throws {
     exported += 1
 }
 
-for (density, legacy, adaptive) in [("mdpi", 48, 108), ("hdpi", 72, 162),
-        ("xhdpi", 96, 216), ("xxhdpi", 144, 324), ("xxxhdpi", 192, 432)] {
-    let path = "android/res/mipmap-\(density)"
-    try save("\(path)/uncivicon.png", width: legacy)
-    try save("\(path)/uncivicon_round.png", width: legacy, transparent: true, circle: true)
-    // 108dp layer with the complete square artwork centered in the 66dp content region.
-    for name in ["uncivicon_fore", "uncivicon_foreground"] {
-        try save("\(path)/\(name).png", width: adaptive,
-            transparent: true, contentScale: 66.0 / 108.0)
-    }
-}
-
-for path in ["android/ic_launcher-web.png", "android/uncivicon-playstore.png",
+// Android launcher layers are upstream originals in res/mipmap-*.
+try save("ios/app-store-assets/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png", width: 1024)
+for path in ["android/ic_launcher-web.png",
              "fastlane/metadata/android/en-US/images/icon.png",
              "extraImages/Icons/Unciv icon v6.png", "docs/assets/Icon.png", ".idea/icon.png"] {
     try save(path, width: 512)
@@ -96,14 +85,16 @@ try save("android/assets/ExtraImages/Icons/Unciv128.png", width: 128)
 try save("android/assets/ExtraImages/Icons/Unciv32.png", width: 32)
 try save("docs/assets/favicon.png", width: 16)
 
-// Wide surfaces contain the complete approved square; never stretch or crop its subjects.
-try save("android/assets/ExtraImages/banner.png", width: 360, height: 180)
-try save("android/res/drawable-xhdpi/banner.png", width: 320, height: 180)
-try save("extraImages/GithubPreviewImage.jpg", width: 1920, height: 1080)
-try save("extraImages/Steam/store_page_background.png", width: 1438, height: 810)
-try save("extraImages/Steam/library_logo_transparent.png", width: 640, height: 360, transparent: true)
-try save("extraImages/Steam/library_logo_transparent_left.png", width: 640, height: 360,
-    transparent: true, alignment: 0)
+// Wide surfaces contain the complete square artwork.
+if !iconsOnly {
+    try save("android/assets/ExtraImages/banner.png", width: 360, height: 180)
+    try save("android/res/drawable-xhdpi/banner.png", width: 320, height: 180)
+    try save("extraImages/GithubPreviewImage.jpg", width: 1920, height: 1080)
+    try save("extraImages/Steam/store_page_background.png", width: 1438, height: 810)
+    try save("extraImages/Steam/library_logo_transparent.png", width: 640, height: 360, transparent: true)
+    try save("extraImages/Steam/library_logo_transparent_left.png", width: 640, height: 360,
+        transparent: true, alignment: 0)
+}
 try save("extraImages/Steam/client_icon_256.png", width: 256)
 try save("extraImages/Steam/community_icon.jpg", width: 184)
 try saveICO("extraImages/Icons/Unciv.ico", sizes: [16, 32, 48, 64, 128, 256])
