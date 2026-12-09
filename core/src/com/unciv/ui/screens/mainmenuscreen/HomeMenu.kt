@@ -114,6 +114,9 @@ internal class HomeMenu(
         measuredHeight = height
         clearChildren()
         var best: Table? = null
+        // Table sums fixed cells, padding and split widths independently. Allow stage-unit
+        // rounding at the viewport edge so it cannot discard a layout that already fits.
+        fun fits(table: Table) = table.prefHeight <= height + 1f && table.prefWidth <= width + 1f
         val split = width >= px(400f) && width > height
         candidates@ for (density in 0..2) {
             val splits = if (split) listOf(.46f, .52f, .40f, 0f) else listOf(0f)
@@ -121,18 +124,18 @@ internal class HomeMenu(
                 val candidate = build(density, fraction)
                 measure(candidate)
                 if (best == null || candidate.prefHeight < best.prefHeight) best = candidate
-                if (candidate.prefHeight <= height && candidate.prefWidth <= width) {
+                if (fits(candidate)) {
                     best = candidate
                     break@candidates
                 }
             }
         }
-        if (best == null || best.prefHeight > height || best.prefWidth > width) {
+        if (best == null || !fits(best)) {
             val flat = buildFlat()
             measure(flat)
             if (best == null || flat.prefHeight < best.prefHeight) best = flat
         }
-        best?.let { add(it).width(it.prefWidth).height(it.prefHeight) }
+        best?.let { add(it).width(it.prefWidth.coerceAtMost(width)).height(it.prefHeight) }
     }
 
     private fun build(density: Int, split: Float): Table {
