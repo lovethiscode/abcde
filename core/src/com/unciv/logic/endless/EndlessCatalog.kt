@@ -20,7 +20,6 @@ object EndlessCatalog {
         val game = requireNotNull(FileConversions.readJson(Gdx.files.internal("endless-v2/initial-state.json"), GameInfo::class.java))
         game.endless = EndlessState().apply {
             schemaVersion = 2; modeVersion = 2; mapVersion = 2; balanceVersion = stageBalanceVersion; scoringVersion = 2
-            honors = EndlessAchievementHistory().apply { recordingVersion = 1 }
             stageState = EndlessStageState().apply {
                 this.pace = pace; corePosition = game.getCities().first().location
                 phase = "Preparation"; currentStage = 1; completedStages = 0; combatRounds = 0
@@ -32,7 +31,6 @@ object EndlessCatalog {
         }
         game.gameId = UUID.randomUUID().toString()
         game.customSaveLocation = null
-        game.achievements = null
         game.tileMap.mapParameters.seed = seed
         game.setTransients()
         EndlessRules.prepareRound(game)
@@ -45,14 +43,14 @@ object EndlessCatalog {
         val version = if (s.modeVersion == 1) s.schemaVersion == 1 && s.mapVersion == 1 && s.balanceVersion == balanceVersion && s.scoringVersion == 1 && s.stageState == null
             else s.modeVersion == 2 && s.schemaVersion == 2 && s.mapVersion == 2 && s.balanceVersion == stageBalanceVersion && s.scoringVersion == 2 &&
                 s.stageState?.pace in setOf("casual", "wild") && s.stageState?.corePosition != null
-        if (game.campaign != null || s.modeId != "endless-survival" || s.difficultyId != "standard" || !version ||
+        if (s.modeId != "endless-survival" || s.difficultyId != "standard" || !version ||
             s.engineCompatibility != 1 || s.fingerprint != fingerprint(s.modeVersion))
             throw UncivShowableException("This endless save needs a compatibility update. Your save and records have been kept.")
     }
 
     fun validate(game: GameInfo) {
         val s = requireNotNull(game.endless)
-        require(game.campaign == null && !game.gameParameters.isOnlineMultiplayer && game.gameParameters.mods.isEmpty())
+        require(!game.gameParameters.isOnlineMultiplayer && game.gameParameters.mods.isEmpty())
         require(game.gameParameters.baseRuleset == "Civ V - Gods & Kings" && game.gameParameters.speed == "Standard" && game.difficulty == "Prince")
         require(game.gameParameters.victoryTypes.isEmpty() && game.civilizations.size == 2)
         require(game.tileMap.values.size == 331 && !game.tileMap.mapParameters.worldWrap)

@@ -40,7 +40,7 @@ object EndlessRules {
     }
 
     fun ruleset(game: GameInfo): Ruleset {
-        require(game.campaign == null && game.gameParameters.mods.isEmpty() && !game.gameParameters.isOnlineMultiplayer)
+        require(game.gameParameters.mods.isEmpty() && !game.gameParameters.isOnlineMultiplayer)
         EndlessCatalog.requireCompatible(game)
         val old = game.endless!!.modeVersion == 1
         val overlay = Ruleset().apply { name = "Endless survival"; load(Gdx.files.internal(if (old) "endless-legacy/endless/rules" else "endless-v2/rules")) }
@@ -101,6 +101,27 @@ object EndlessRules {
                 s.pendingGold += 10
             }
             notify(game, "Wave [${wave.number}] cleared: [${20 + minOf(20, 2 * wave.number)}] Gold.")
+        }
+    }
+
+    fun beginAction(game: GameInfo) {
+        game.endless?.let { it.actionDepth++ }
+    }
+
+    fun endAction(game: GameInfo, successful: Boolean) {
+        game.endless?.let { it.actionDepth-- }
+        if (successful) actionSettled(game)
+    }
+
+    inline fun <T> action(game: GameInfo, block: () -> T): T {
+        beginAction(game)
+        var successful = false
+        try {
+            val result = block()
+            successful = true
+            return result
+        } finally {
+            endAction(game, successful)
         }
     }
 

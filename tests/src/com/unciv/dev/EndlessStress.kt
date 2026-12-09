@@ -3,7 +3,6 @@ package com.unciv.dev
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.backends.headless.HeadlessFiles
 import com.unciv.UncivGame
-import com.unciv.logic.achievements.AchievementTracker
 import com.unciv.logic.battle.CityCombatant
 import com.unciv.logic.endless.*
 import com.unciv.logic.files.UncivFiles
@@ -30,7 +29,7 @@ object EndlessStress {
         File(root, "continuous.tsv").bufferedWriter().use { log ->
             log.appendLine("completed\tstage\twaves\tledger\tmodeBytes\theapBytes")
             repeat(1000) {
-                AchievementTracker.action(game) {
+                com.unciv.logic.endless.EndlessRules.action(game) {
                     for (unit in EndlessRules.invaders(game).units.getCivUnits().toList()) {
                         EndlessRules.combatDefeat(CityCombatant(EndlessRules.core(game)!!), unit)
                         unit.destroy()

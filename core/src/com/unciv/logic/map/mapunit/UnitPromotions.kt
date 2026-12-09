@@ -2,7 +2,6 @@ package com.unciv.logic.map.mapunit
 
 import com.unciv.logic.automation.AutomationPreview
 
-import com.unciv.logic.achievements.AchievementTracker
 
 import com.unciv.logic.IsPartOfGameInfoSerialization
 import com.unciv.models.ruleset.unique.GameContext
@@ -137,13 +136,13 @@ class UnitPromotions : IsPartOfGameInfoSerialization {
         val ruleset = unit.civ.gameInfo.ruleset
         val promotion = ruleset.unitPromotions[promotionName] ?: return
         if (!isFree) AutomationPreview.choice(unit.civ, "promote", promotionName, unit)
-        AchievementTracker.beginAction(unit.civ.gameInfo)
+        com.unciv.logic.endless.EndlessRules.beginAction(unit.civ.gameInfo)
         var successful = false
         try {
             applyPromotion(promotionName, promotion, isFree)
             successful = true
         } finally {
-            AchievementTracker.endAction(unit.civ.gameInfo, successful)
+            com.unciv.logic.endless.EndlessRules.endAction(unit.civ.gameInfo, successful)
         }
     }
 
@@ -154,7 +153,6 @@ class UnitPromotions : IsPartOfGameInfoSerialization {
                 val experienceCost = xpForNextPromotion()
                 XP -= experienceCost
                 numberOfPromotions++
-                AchievementTracker.promotionEarned(unit, experienceCost)
             }
 
             for (unique in unit.getTriggeredUniques(UniqueType.TriggerUponPromotion))

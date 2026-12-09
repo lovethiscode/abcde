@@ -2,7 +2,6 @@ package com.unciv.logic.battle
 
 import com.unciv.logic.automation.AutomationPreview
 
-import com.unciv.logic.achievements.AchievementTracker
 
 import com.unciv.logic.city.City
 import com.unciv.logic.civilization.*
@@ -66,13 +65,13 @@ object Nuke {
     fun NUKE(attacker: MapUnitCombatant, targetTile: Tile) {
         if (AutomationPreview.attack(attacker, targetTile)) return
         val game = attacker.getCivInfo().gameInfo
-        AchievementTracker.beginAction(game)
+        com.unciv.logic.endless.EndlessRules.beginAction(game)
         var successful = false
         try {
             resolveNuke(attacker, targetTile)
             successful = true
         } finally {
-            AchievementTracker.endAction(game, successful)
+            com.unciv.logic.endless.EndlessRules.endAction(game, successful)
         }
     }
 
@@ -270,11 +269,6 @@ object Nuke {
             } else {
                 defender.takeDamage(damage)
             }
-            if (unit.isMilitary() && unit.isDestroyed && unit.civ != attacker.getCivInfo() &&
-                attacker.getCivInfo().isAtWarWith(unit.civ))
-                AchievementTracker.eventCompleted(attacker.getCivInfo(), "N06")
-            if (unit.isMilitary() && unit.isDestroyed)
-                com.unciv.logic.campaign.CampaignRules.combatDefeat(attacker, unit)
             Battle.postBattleNotifications(attacker, defender, defender.getTile())
             Battle.destroyIfDefeated(defender.getCivInfo(), attacker.getCivInfo())
         }

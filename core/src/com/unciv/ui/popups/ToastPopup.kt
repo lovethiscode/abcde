@@ -33,7 +33,7 @@ import kotlinx.coroutines.delay
  * @param time Duration in milliseconds, defaults to 2 seconds
  */
 private fun ordinaryToast() = UiNavigation.isMobile &&
-    UncivGame.getGameInfoOrNull()?.let { it.campaign == null && it.endless == null } != false
+    UncivGame.getGameInfoOrNull()?.let { it.endless == null } != false
 
 class ToastPopup (message: String, stageToShowOn: Stage, val time: Long = 2000) :
     Popup(stageToShowOn, if (ordinaryToast()) Scrollability.None else Scrollability.WithoutButtons) {

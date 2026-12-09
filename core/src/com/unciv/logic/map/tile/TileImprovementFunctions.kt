@@ -1,6 +1,5 @@
 package com.unciv.logic.map.tile
 
-import com.unciv.logic.achievements.AchievementTracker
 
 import com.unciv.Constants
 import com.unciv.logic.civilization.Civilization
@@ -299,7 +298,6 @@ class TileImprovementFunctions(val tile: Tile) {
         }
 
         if (improvement == null) {
-            com.unciv.logic.achievements.AchievementExtendedRules.improvementChanged(tile)
             val wasEncampment = tile.isBarbarianEncampment()
             tile.improvementIsPillaged = false
             tile.setImprovementBasic(null)
@@ -358,8 +356,6 @@ class TileImprovementFunctions(val tile: Tile) {
 
         updateCity()
         if (improvementFieldHasChanged) {
-            com.unciv.logic.achievements.AchievementExtendedRules.improvementBuilt(tile, unit)
-            AchievementTracker.improvementBuilt(tile, unit)
         }
     }
 

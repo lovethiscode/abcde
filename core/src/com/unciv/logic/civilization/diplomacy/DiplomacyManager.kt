@@ -526,12 +526,11 @@ class DiplomacyManager() : IsPartOfGameInfoSerialization {
 
 
     @Readonly
-    fun canDeclareWar() = civInfo.gameInfo.endless == null && !com.unciv.logic.campaign.CampaignRules.warBlocked(civInfo) && !civInfo.isDefeated() && !otherCiv.isDefeated()
+    fun canDeclareWar() = civInfo.gameInfo.endless == null && !civInfo.isDefeated() && !otherCiv.isDefeated()
             && turnsToPeaceTreaty() == 0 && diplomaticStatus != DiplomaticStatus.War
 
     fun declareWar(declareWarReason: DeclareWarReason = DeclareWarReason(WarType.DirectWar)) {
         if (civInfo.gameInfo.endless != null) return
-        if (com.unciv.logic.campaign.CampaignRules.warBlocked(civInfo) && declareWarReason.warType == WarType.DirectWar) return
         if (declareWarReason.warType == WarType.DirectWar)
             com.unciv.logic.automation.AutomationPreview.choice(civInfo, "declare_war", otherCiv.civID)
         DeclareWar.declareWar(this, declareWarReason)
@@ -635,8 +634,7 @@ class DiplomacyManager() : IsPartOfGameInfoSerialization {
 
 
     fun makePeace() {
-        if (civInfo.gameInfo.endless != null || com.unciv.logic.campaign.CampaignRules.peaceBlocked(civInfo, otherCiv)) return
-        com.unciv.logic.achievements.AchievementExtendedRules.peace(civInfo, otherCiv)
+        if (civInfo.gameInfo.endless != null) return
         makePeaceOneSide()
         otherCivDiplomacy().makePeaceOneSide()
         civInfo.gameInfo.refreshBombardNotificationAfterPeace(civInfo)

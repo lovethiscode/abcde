@@ -95,13 +95,10 @@ internal class WorldScreenTopBarResources(topbar: WorldScreenTopBar) : ScalingTa
             defaults().space(BattlefieldHud.points(4f)).pad(0f).minHeight(UiNavigation.minimumTouchSize())
         }
 
-        val civilWar = com.unciv.logic.campaign.CivilWarCampaign.isActive(civInfo.gameInfo)
-        val yearText = if (civilWar) "[1861] AD".tr() else YearTextUtil.toYearText(
+        val yearText = YearTextUtil.toYearText(
             civInfo.gameInfo.getYear(), civInfo.isLongCountDisplay()
         )
-        val displayedTurn = civInfo.gameInfo.campaign?.let {
-            if (civilWar) (it.completedRounds + 1).coerceAtMost(it.definition.hardTurnLimit) else it.completedRounds + 1
-        } ?: civInfo.gameInfo.turns
+        val displayedTurn = civInfo.gameInfo.turns
         turnsLabel.setText(Fonts.turn + "\u2004" + displayedTurn.tr() + "\u2004|\u2004" + yearText) // U+2004: Three-Per-Em Space
 
         civInfo.gameInfo.endless?.let {

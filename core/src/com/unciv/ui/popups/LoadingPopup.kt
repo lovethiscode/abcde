@@ -14,7 +14,7 @@ import com.unciv.ui.screens.basescreen.BaseScreen
  */
 class LoadingPopup(screen: BaseScreen) : Popup(screen,
     if (com.unciv.ui.components.widgets.UiNavigation.isMobile &&
-        com.unciv.UncivGame.getGameInfoOrNull()?.let { it.campaign == null && it.endless == null } != false)
+        com.unciv.UncivGame.getGameInfoOrNull()?.let { it.endless == null } != false)
         Scrollability.WithoutButtons else Scrollability.None, ordinaryShell = true) {
     init {
         if (ordinaryPresentation) {

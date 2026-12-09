@@ -263,7 +263,7 @@ class VictoryScreen private constructor(
             if (compact) { row(); add(context).colspan(2).left().growX().minWidth(0f) } else add(context)
         }
         val metadata = gameMetadata()
-        val ordinaryResult = gameInfo.campaign == null && gameInfo.endless == null &&
+        val ordinaryResult = gameInfo.endless == null &&
             (gameInfo.victoryData != null || playerCiv.isDefeated())
         val resultHeadline = when {
             !ordinaryResult -> ""

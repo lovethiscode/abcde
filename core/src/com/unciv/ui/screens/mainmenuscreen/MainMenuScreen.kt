@@ -74,7 +74,7 @@ import kotlin.math.ceil
 
 class MainMenuScreen: BaseScreen(), RecreateOnResize {
     private val backgroundStack = Stack()
-    private var homeMenu: CampaignHomeMenu? = null
+    private var homeMenu: HomeMenu? = null
     private val singleColumn = isCrampedPortrait()
 
     private val backgroundMapRuleset: Ruleset
@@ -131,7 +131,7 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
         SoundPlayer.initializeForMainMenu()
 
         val background = if (com.unciv.ui.components.widgets.UiNavigation.isMobile)
-            ImageGetter.getWhiteDotDrawable().tint(ExpeditionBlueTheme.color(Color.valueOf("e5edf0"), ExpeditionBlueTheme.background))
+            ImageGetter.getWhiteDotDrawable().tint(ExpeditionBlueTheme.background)
         else skinStrings.getUiBackground("MainMenuScreen/Background", tintColor = clearColor)
         backgroundStack.add(BackgroundActor(background, Align.center))
         stage.addActor(backgroundStack)
@@ -164,7 +164,7 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
 
     private fun createMenu() {
         if (com.unciv.ui.components.widgets.UiNavigation.isMobile) {
-            val menu = CampaignHomeMenu(this, ::resumeGame, ::quickstartNewGame, ::stopBackgroundMapGeneration)
+            val menu = HomeMenu(this, ::resumeGame, ::quickstartNewGame, ::stopBackgroundMapGeneration)
             homeMenu = menu
             stage.addActor(menu)
             globalShortcuts.add(KeyboardBinding.QuitMainMenu) {
@@ -275,16 +275,6 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
             .onActivation { Gdx.net.openURI(Constants.uncivRepoURL) }
         rightSideButtons.add(githubButton)
 
-        if (game.achievementsAvailable) {
-            val gold = Color.valueOf("f3ca73")
-            val achievementsButton = ImageGetter.getImage("OtherIcons/AchievementTrophy", gold)
-                .surroundWithCircle(buttonsSize, color = Color.valueOf("112a40"))
-                .surroundWithThinCircle(gold)
-                .onActivation { game.showAchievements() }
-            achievementsButton.name = "Achievements"
-            achievementsButton.addTooltip("Achievements", 30f)
-            rightSideButtons.add(achievementsButton)
-        }
 
         rightSideButtons.pack()
         rightSideButtons.setPosition(stage.width - buttonsPosFromEdge, buttonsPosFromEdge, Align.bottomRight)
@@ -312,7 +302,7 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
     }
 
     private fun startBackgroundMapGeneration() {
-        // The iOS campaign home uses a solid background across the full drawing bounds.
+        // The mobile home uses a solid background across the full drawing bounds.
         if (com.unciv.ui.components.widgets.UiNavigation.isMobile) return
         stopBackgroundMapGeneration()  // shouldn't be necessary as resize re-instantiates this class
         backgroundMapGenerationJob = Concurrency.run("ShowMapBackground") {

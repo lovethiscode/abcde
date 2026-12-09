@@ -1,6 +1,5 @@
 package com.unciv.logic.map.mapunit
 
-import com.unciv.logic.achievements.AchievementTracker
 import com.unciv.models.Counter
 import com.unciv.models.ruleset.RejectionReasonType
 import com.unciv.models.ruleset.unique.Unique
@@ -98,7 +97,6 @@ class UnitUpgradeManager(val unit: MapUnit) {
     @Readonly
     fun canUpgrade(unitToUpgradeTo: BaseUnit): UpgradeAvailability {
         if (com.unciv.logic.endless.EndlessRules.isInvader(unit.civ)) return UpgradeAvailability.Unavailable
-        if (com.unciv.logic.campaign.CivilWarCampaign.isActive(unit.civ.gameInfo)) return UpgradeAvailability.Unavailable
         if (unit.name == unitToUpgradeTo.name) return UpgradeAvailability.Unavailable
 
         val rejectionReasons = unitToUpgradeTo.getRejectionReasons(unit.civ, additionalResources = unit.getResourceRequirementsPerTurn())
@@ -183,14 +181,13 @@ class UnitUpgradeManager(val unit: MapUnit) {
         // When mashing the upgrade button, you can 'queue' 2 upgrade actions
         //  If both are performed, what you get is the unit is doubled
         //  This prevents this, since we lack another way to do so -_-'  
-        if (com.unciv.logic.campaign.CivilWarCampaign.isActive(unit.civ.gameInfo)) return
         if (unit.isDestroyed) return  
 
         if (!canPerformUpgrade(upgrade, isFree))
             throw IllegalStateException("Cannot upgrade ${unit.name} to ${upgrade.upgradedUnit.name}")
 
         val wasEscorting = unit.isEscorting()
-        unit.destroy(destroyTransportedUnit = false, preserveCampaignIdentity = true)
+        unit.destroy(destroyTransportedUnit = false, recordLoss = false)
         val civ = unit.civ
         val position = unit.currentTile.position
         val newUnit = civ.units.placeUnitNearTile(position, upgradedUnit, unit.id, copiedFrom = unit)
@@ -215,6 +212,6 @@ class UnitUpgradeManager(val unit: MapUnit) {
         // Re-escort if it was escorting
         if (newUnit.currentTile.position == position && wasEscorting)
             newUnit.startEscorting()
-        AchievementTracker.settle(civ.gameInfo)
+        com.unciv.logic.endless.EndlessRules.actionSettled(civ.gameInfo)
     }
 }

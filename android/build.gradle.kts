@@ -28,8 +28,7 @@ android {
             jniLibs.directories += "libs"
             providers.gradleProperty("androidExtensionSourceDir").orNull?.let { kotlin.directories += it }
             providers.gradleProperty("androidSharedSourceRoot").orNull?.let { shared ->
-                for (directory in listOf("achievements", "cloud", "campaign"))
-                    kotlin.directories += "$shared/$directory"
+                kotlin.directories += "$shared/cloud"
                 kotlin.directories += "$shared/analytics/UsageOutbox.kt"
                 kotlin.directories += "$shared/analytics/ChallengeRuntime.kt"
                 kotlin.directories += "$shared/analytics/ChallengeUsage.kt"

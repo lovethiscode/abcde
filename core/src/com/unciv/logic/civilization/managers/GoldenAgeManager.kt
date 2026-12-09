@@ -1,6 +1,5 @@
 package com.unciv.logic.civilization.managers
 
-import com.unciv.logic.achievements.AchievementTracker
 
 import com.unciv.logic.IsPartOfGameInfoSerialization
 import com.unciv.logic.civilization.AlertType
@@ -53,7 +52,7 @@ class GoldenAgeManager : IsPartOfGameInfoSerialization {
         return turnsToGoldenAge.toInt()
     }
 
-    fun enterGoldenAge(unmodifiedNumberOfTurns: Int = 10): Unit = AchievementTracker.action(civInfo.gameInfo) {
+    fun enterGoldenAge(unmodifiedNumberOfTurns: Int = 10): Unit = com.unciv.logic.endless.EndlessRules.action(civInfo.gameInfo) {
         turnsLeftForCurrentGoldenAge += calculateGoldenAgeLength(unmodifiedNumberOfTurns)
         civInfo.addNotification("You have entered a Golden Age!",
             CivilopediaAction("Tutorial/Golden Age"),
@@ -66,7 +65,6 @@ class GoldenAgeManager : IsPartOfGameInfoSerialization {
         //Golden Age can happen mid turn with Great Artist effects
         for (city in civInfo.cities)
             city.cityStats.update()
-        if (isGoldenAge()) AchievementTracker.eventCompleted(civInfo, "N04")
     }
 
     fun endTurn(happiness: Int) {
@@ -75,7 +73,6 @@ class GoldenAgeManager : IsPartOfGameInfoSerialization {
 
         if (isGoldenAge()){
             turnsLeftForCurrentGoldenAge--
-            if (turnsLeftForCurrentGoldenAge <= 0) AchievementTracker.goldenAgeEnded(civInfo)
             if (turnsLeftForCurrentGoldenAge <= 0)
                 civInfo.forEachTriggeredUnique(UniqueType.TriggerUpponEndingGoldenAge, ignoreCities = false) { unique ->
                     UniqueTriggerActivation.triggerUnique(unique, civInfo)

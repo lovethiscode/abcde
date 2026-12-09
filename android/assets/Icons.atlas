@@ -529,13 +529,6 @@ NotificationIcons/WorldCongressVote
   orig: 100, 100
   offset: 0, 0
   index: -1
-OtherIcons/AchievementTrophy
-  rotate: false
-  xy: 289, 1762
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: -1
 OtherIcons/AirSweep
   rotate: false
   xy: 4, 236

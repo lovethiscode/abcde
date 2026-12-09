@@ -74,10 +74,7 @@ class BuyButtonFactory(val cityScreen: CityScreen) {
             button.isEnabled = cityScreen.canChangeState &&
                 cityView.constructions.isConstructionPurchaseAllowed(construction, stat, constructionBuyCost)
             preferredBuyStat = stat  // Not very intelligent, but the least common currency "wins"
-            if (cityView.constructions.isCampaignPurchaseBlocked(construction, stat)) {
-                button.setText("Production required".tr())
-                button.addTooltip("This campaign objective must be produced.", 26f, false)
-            } else if (cityView.constructions.isConstructionPurchaseBlockedByUnit(construction)) {
+            if (cityView.constructions.isConstructionPurchaseBlockedByUnit(construction)) {
                 button.addTooltip("Move unit out of city first", 26f, false)
             }
         }
@@ -85,7 +82,6 @@ class BuyButtonFactory(val cityScreen: CityScreen) {
         if (showRestrictions && !button.isEnabled) {
             val reason = when {
                 !cityScreen.canChangeState -> "This city is currently read-only.".tr()
-                cityView.constructions.isCampaignPurchaseBlocked(construction, stat) -> "This campaign objective must be produced.".tr()
                 cityView.constructions.isConstructionPurchaseBlockedByUnit(construction) -> "Move unit out of city first".tr()
                 cityView.constructions.getStatBuyCost(construction, stat)?.let { cityView.getStatReserve(stat) < it } == true ->
                     "Currently you have [${cityView.getStatReserve(stat)}] [${stat.name}].".tr()

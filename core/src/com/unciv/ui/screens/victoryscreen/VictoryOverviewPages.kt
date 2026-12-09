@@ -103,7 +103,7 @@ internal class VictoryProgressPage(
 
     init {
         top()
-        if (state.victory == null && world.gameInfo.campaign == null && world.gameInfo.endless == null)
+        if (state.victory == null && world.gameInfo.endless == null)
             state.victory = world.gameInfo.victoryData?.victoryType
         if (compact) {
             add(sidebar).growX().minWidth(0f).padBottom(pt(8f)).row()
@@ -169,7 +169,7 @@ internal class VictoryProgressPage(
             }
         }
         body.add(heading).growX().minWidth(0f).row()
-        if (world.gameInfo.campaign == null && world.gameInfo.endless == null) {
+        if (world.gameInfo.endless == null) {
             val outcome = world.gameInfo.victoryData
             val story = when {
                 outcome?.victoryType == selected.name -> if (outcome.winningCivObject == viewer)

@@ -11,7 +11,6 @@ internal fun legacyEndlessAttempt(seed: Long = 1101): GameInfo {
     game.endless = EndlessState().apply {
         balanceVersion = 2; this.seed = seed; attemptId = UUID.randomUUID().toString(); fingerprint = EndlessCatalog.fingerprint()
     }
-    game.gameId = UUID.randomUUID().toString(); game.customSaveLocation = null; game.achievements = null
     game.tileMap.mapParameters.seed = seed
     game.setTransients(); EndlessCatalog.validate(game); EndlessRules.prepareRound(game)
     return game

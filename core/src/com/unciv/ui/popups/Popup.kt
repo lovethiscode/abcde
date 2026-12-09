@@ -79,10 +79,10 @@ open class Popup(
      */
     enum class Scrollability { None, All, WithoutButtons, DevConsole }
 
-    /** Ordinary game presentation is isolated from campaign/endless and specialised tools. */
+    /** Ordinary game presentation is isolated from Endless and specialised tools. */
     protected val ordinaryPresentation = scrollable == Scrollability.WithoutButtons &&
         UiNavigation.isMobile && (ordinaryShell || UncivGame.getGameInfoOrNull()?.let {
-            it.campaign == null && it.endless == null
+            it.endless == null
         } == true) && !javaClass.name.let {
             it.contains(".options.") || it.contains(".chat.") || it.contains(".devconsole.")
                 || it.contains(".newgamescreen.")

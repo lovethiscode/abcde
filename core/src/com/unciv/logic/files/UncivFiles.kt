@@ -60,7 +60,6 @@ class UncivFiles(
     val saveMetrics = SaveFileMetrics()
 
     var cloudSaveSync: CloudSaveSync = CloudSaveSync.None
-    var campaignProgressSync: com.unciv.logic.campaign.CampaignProgressSync = com.unciv.logic.campaign.CampaignProgressSync.None
 
     //region Helpers
 
@@ -206,7 +205,7 @@ class UncivFiles(
     }
 
     fun saveGame(game: GameInfo, gameName: String, saveCompletionCallback: (Exception?) -> Unit = ::rethrowIfNotNull): FileHandle {
-        val file = if (game.endless != null) com.unciv.logic.endless.EndlessStore(this).slot else game.campaign?.let { com.unciv.logic.campaign.CampaignStore(this).slot(it.definition.id) } ?: getSave(gameName)
+        val file = if (game.endless != null) com.unciv.logic.endless.EndlessStore(this).slot else getSave(gameName)
         saveGame(game, file, saveCompletionCallback)
         return file
     }
@@ -218,11 +217,6 @@ class UncivFiles(
         try {
             if (game.endless != null) {
                 com.unciv.logic.endless.EndlessStore(this).save(game)
-                saveCompletionCallback(null)
-                return
-            }
-            if (game.campaign != null) {
-                com.unciv.logic.campaign.CampaignStore(this).save(game)
                 saveCompletionCallback(null)
                 return
             }
@@ -280,7 +274,7 @@ class UncivFiles(
         onSaved: () -> Unit,
         onError: (Exception) -> Unit
     ) {
-        if (game.campaign != null || game.endless != null) {
+        if (game.endless != null) {
             saveGame(game, "Scenario") { error ->
                 Concurrency.runOnGLThread { if (error == null) onSaved() else onError(error) }
             }
@@ -333,7 +327,6 @@ class UncivFiles(
             }
             parsed
         }
-        com.unciv.logic.campaign.CampaignCatalog.requireCompatible(gameInfo)
         if (gameInfo.endless != null) com.unciv.logic.endless.EndlessCatalog.requireCompatible(gameInfo)
         gameInfo.setTransients()
         return gameInfo
@@ -666,18 +659,16 @@ class Autosaves(val files: UncivFiles) {
     fun requestAutoSaveUnCloned(gameInfo: GameInfo, nextTurn: Boolean = false): Job {
         if (gameInfo.endless != null) return requestAutoSave(gameInfo, nextTurn)
         val previous = autoSaveJob
-        val campaignSnapshot = if (gameInfo.campaign != null) com.unciv.logic.campaign.CampaignStore(files).snapshot(gameInfo) else null
         val job = Concurrency.run("autoSaveUnCloned") {
             previous?.join()
-            if (campaignSnapshot != null) com.unciv.logic.campaign.CampaignStore(files).saveSnapshot(campaignSnapshot)
-            else autoSave(gameInfo, nextTurn)
+            autoSave(gameInfo, nextTurn)
         }
         autoSaveJob = job
         return job
     }
 
     fun autoSave(gameInfo: GameInfo, nextTurn: Boolean = false): Boolean {
-        if (gameInfo.campaign != null || gameInfo.endless != null) {
+        if (gameInfo.endless != null) {
             files.saveGame(gameInfo, "Scenario")
             return true
         }

@@ -1,7 +1,6 @@
 package com.unciv.logic.city.managers
 
 import com.unciv.Constants
-import com.unciv.logic.achievements.AchievementTracker
 import com.unciv.logic.city.City
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.civilization.Proximity
@@ -17,9 +16,8 @@ import com.unciv.utils.withItem
 import yairm210.purity.annotations.Readonly
 
 class CityFounder {
-    fun foundCity(civInfo: Civilization, cityLocation: HexCoord, unit: MapUnit? = null): City = AchievementTracker.action(civInfo.gameInfo) {
-        check(com.unciv.logic.endless.EndlessStageRules.canFound(civInfo,civInfo.gameInfo.tileMap[cityLocation],unit) && !com.unciv.logic.campaign.CampaignRules.foundingBlocked(civInfo)) { "本关限制继续建城" }
-        com.unciv.logic.campaign.CampaignRules.beforeFounding(civInfo)
+    fun foundCity(civInfo: Civilization, cityLocation: HexCoord, unit: MapUnit? = null): City = com.unciv.logic.endless.EndlessRules.action(civInfo.gameInfo) {
+        check(com.unciv.logic.endless.EndlessStageRules.canFound(civInfo,civInfo.gameInfo.tileMap[cityLocation],unit)) { "Cannot found a city on this tile." }
         val city = City()
 
         city.foundingCivObject = civInfo
@@ -41,7 +39,6 @@ class CityFounder {
         civInfo.citiesCreated++
 
         civInfo.cities = civInfo.cities.withItem(city)
-        AchievementTracker.cityFounded(city)
 
         val startingEra = civInfo.gameInfo.gameParameters.startingEra
 
@@ -104,8 +101,7 @@ class CityFounder {
                 GameContext(civInfo, city, unit)))
                 UniqueTriggerActivation.triggerUnique(unique, civInfo, city, unit, triggerNotificationText = "due to founding a city")
 
-        com.unciv.logic.campaign.CampaignRules.cityFounded(city)
-        if (civInfo.gameInfo.endless?.modeVersion == 2) unit!!.destroy(preserveCampaignIdentity = true)
+        if (civInfo.gameInfo.endless?.modeVersion == 2) unit!!.destroy(recordLoss = false)
         city
     }
 

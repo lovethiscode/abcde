@@ -6,6 +6,7 @@ import com.badlogic.gdx.utils.Json
 import com.badlogic.gdx.utils.JsonValue
 import com.badlogic.gdx.utils.JsonWriter
 import com.badlogic.gdx.utils.SerializationException
+import com.unciv.logic.GameInfo
 import com.unciv.logic.map.HexCoord
 import com.unciv.ui.components.input.KeyCharAndCode
 import org.threeten.bp.Duration
@@ -14,7 +15,14 @@ import org.threeten.bp.Duration
 /**
  * [Json] is not thread-safe. Use a new one for each parse.
  */
-fun json() = Json(JsonWriter.OutputType.json).apply {
+fun json(): Json = object : Json(JsonWriter.OutputType.json) {
+    override fun readFields(target: Any, data: JsonValue) {
+        // Legacy mode saves must never enter the normal ruleset or cloud-save flow.
+        if (target is GameInfo && data.get("campaign")?.isNull == false)
+            throw SerializationException("Unsupported save mode")
+        super.readFields(target, data)
+    }
+}.apply {
     // Gdx default output type is JsonWriter.OutputType.minimal, which generates invalid Json - e.g. most quotes removed.
     // The constructor parameter above changes that to valid Json
     // Note an instance set to json can read minimal and vice versa

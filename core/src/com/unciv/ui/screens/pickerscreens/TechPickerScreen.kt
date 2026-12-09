@@ -13,7 +13,6 @@ import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.*
 import com.badlogic.gdx.utils.Align
 import com.unciv.GUI
-import com.unciv.logic.campaign.CivilWarCampaign
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.endless.EndlessRules
 import com.unciv.models.UncivSound
@@ -46,9 +45,7 @@ class TechPickerScreen(
     private var researchCosts: Map<String, Int>? = null
     private val ruleset = civInfo.gameInfo.ruleset
     private val freeTechPick = civTech.freeTechs > 0
-    private val militaryImprovements = CivilWarCampaign.isActive(civInfo.gameInfo)
     private val displayedTechs = ruleset.technologies.values.filter {
-        (!militaryImprovements || it.name in CivilWarCampaign.technologies) &&
             !EndlessRules.researchBlocked(civInfo, it.name)
     }
     private val iconsIndex = TechnologyDescriptions.buildTechIconsIndex(ruleset, civInfo)
@@ -268,11 +265,11 @@ class TechPickerScreen(
     private fun buildTree() {
         nodes.clear()
         val minCol = displayedTechs.minOfOrNull { it.column?.columnNumber ?: 0 } ?: 0
-        val maxCol = if (militaryImprovements) 0 else (displayedTechs.maxOfOrNull { it.column?.columnNumber ?: 0 } ?: 0) - minCol
-        val rowCount = if (militaryImprovements) displayedTechs.size else displayedTechs.maxOfOrNull { it.row } ?: 1
+        val maxCol = (displayedTechs.maxOfOrNull { it.column?.columnNumber ?: 0 } ?: 0) - minCol
+        val rowCount = displayedTechs.maxOfOrNull { it.row } ?: 1
         val graph = TechnologyAtlasGraph
         val canvasWidth = u((maxCol + 1) * graph.columnStep + graph.inset * 2)
-        val rowStep = if (militaryImprovements) graph.nodeHeight + 12f else graph.rowStep
+        val rowStep = graph.rowStep
         val canvasHeight = u(rowCount * rowStep + graph.topInset + graph.inset)
         tree = object : WidgetGroup() {
             override fun getPrefWidth() = canvasWidth
@@ -284,8 +281,8 @@ class TechPickerScreen(
                 val old = batch.packedColor
                 for ((i, era) in eras.withIndex()) {
                     val techs = displayedTechs.filter { it.era() == era }
-                    val first = if (militaryImprovements) 0 else (techs.minOfOrNull { it.column?.columnNumber ?: 0 } ?: minCol) - minCol
-                    val last = if (militaryImprovements) 0 else (techs.maxOfOrNull { it.column?.columnNumber ?: 0 } ?: minCol) - minCol
+                    val first = (techs.minOfOrNull { it.column?.columnNumber ?: 0 } ?: minCol) - minCol
+                    val last = (techs.maxOfOrNull { it.column?.columnNumber ?: 0 } ?: minCol) - minCol
                     val left = u(first * graph.columnStep)
                     val width = u((last-first+1)*graph.columnStep)
                     batch.color = (if (i % 2 == 0) appearance.deep else appearance.background).cpy().apply { a = parentAlpha }
@@ -298,8 +295,8 @@ class TechPickerScreen(
         }
         tree.addActor(bands)
         for (era in eras) {
-            val first = if (militaryImprovements) 0 else (displayedTechs.filter { it.era() == era }.minOfOrNull { it.column?.columnNumber ?: 0 } ?: minCol) - minCol
-            tree.addActor(label(if (militaryImprovements) "Military improvements" else era, TextRole.Supporting, appearance.muted).apply {
+            val first = (displayedTechs.filter { it.era() == era }.minOfOrNull { it.column?.columnNumber ?: 0 } ?: minCol) - minCol
+            tree.addActor(label(era, TextRole.Supporting, appearance.muted).apply {
                 setBounds(u(first*graph.columnStep+graph.inset), canvasHeight-u(36f), u(graph.columnStep-graph.inset*2), u(24f))
             })
         }
@@ -326,9 +323,9 @@ class TechPickerScreen(
                 batch.packedColor = old
             }
         })
-        displayedTechs.forEachIndexed { index, tech ->
-            val col = if (militaryImprovements) 0 else (tech.column?.columnNumber ?: minCol)-minCol
-            val row = if (militaryImprovements) index else (tech.row-1).coerceAtLeast(0)
+        displayedTechs.forEach { tech ->
+            val col = (tech.column?.columnNumber ?: minCol)-minCol
+            val row = (tech.row-1).coerceAtLeast(0)
             val node = createNode(tech)
             node.setBounds(u(col*graph.columnStep+graph.inset),
                 canvasHeight-u(graph.topInset+row*rowStep+graph.nodeHeight),
@@ -515,7 +512,7 @@ class TechPickerScreen(
         eraButtons.clear()
         val row = Table().apply { defaults().height(u(44f)).padRight(u(4f)) }
         eras.forEach { era ->
-            val b = action(if (militaryImprovements) "Military improvements" else era.tr().removeSuffix("时代").removeSuffix(" era"), "ui-tech-era:$era") {
+            val b = action(era.tr().removeSuffix("时代").removeSuffix(" era"), "ui-tech-era:$era") {
                 activeEra = era
                 displayedTechs.firstOrNull { it.era() == era }?.let { centerOnTechnology(it) }
                 updateEraButtons()
@@ -791,10 +788,8 @@ class TechPickerScreen(
             content.add(row).minHeight(u(49f)).row()
         }
         // The canonical description retains conditional abilities, civilization replacements,
-        // improvement changes, obsoletions, mod text and campaign-specific explanation in full.
-        var description = TechnologyDescriptions.getDescription(tech,civInfo,includeUnlocks=false)
-        if (militaryImprovements && tech.name == "Military Transport") description += "\n\n" +
-            "道路与铁路维修耗时减少 50%，向上取整且至少 1 回合。已有铁路及其连接收益开局可用；研究本身不增加产能奖励。".tr()
+        // improvement changes, obsoletions and mod text in full.
+        val description = TechnologyDescriptions.getDescription(tech,civInfo,includeUnlocks=false)
         if(description.isNotBlank()) {
             heading("Technology effects")
             content.add(label(description,detailBodyRole,appearance.muted,true)).row()
@@ -1157,9 +1152,7 @@ class TechPickerScreen(
                 content.add(row).minHeight(minimumActionSize()).row()
             }
         }
-        var description = TechnologyDescriptions.getDescription(tech, civInfo, includeUnlocks = false)
-        if (militaryImprovements && tech.name == "Military Transport") description += "\n\n" +
-            "道路与铁路维修耗时减少 50%，向上取整且至少 1 回合。已有铁路及其连接收益开局可用；研究本身不增加产能奖励。".tr()
+        val description = TechnologyDescriptions.getDescription(tech, civInfo, includeUnlocks = false)
         if (description.isNotBlank()) {
             heading("Technology effects")
             content.add(label(description, TextRole.Body, appearance.muted, true)).row()

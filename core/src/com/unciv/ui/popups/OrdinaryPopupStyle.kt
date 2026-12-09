@@ -9,7 +9,7 @@ import com.unciv.ui.components.widgets.UiNavigation
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
 
-/** The approved ordinary-dialog palette, isolated from campaign, defense and mod skins. */
+/** The approved ordinary-dialog palette for standard games. */
 internal class OrdinaryPopupStyle(private val unit: Float) {
     val background = ExpeditionBlueTheme.background
     val deep = Color.valueOf("102B35")

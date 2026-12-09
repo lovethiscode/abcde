@@ -48,7 +48,7 @@ object UnitActionsFromUniques {
         // Spain should still be able to build Conquistadors in a one city challenge - but can't settle them
         if (unit.civ.isOneCityChallenger() && unit.civ.hasEverOwnedOriginalCapital) return null
 
-        if (!unit.hasMovement() || !tile.canBeSettled(unit.civ) || com.unciv.logic.campaign.CampaignRules.foundingBlocked(unit.civ) ||
+        if (!unit.hasMovement() || !tile.canBeSettled(unit.civ) ||
             !com.unciv.logic.endless.EndlessStageRules.canFound(unit.civ,tile,unit))
             return UnitAction(UnitActionType.FoundCity, associatedUnique = unique, action = null)
 
@@ -434,10 +434,7 @@ object UnitActionsFromUniques {
         val pillagedImprovement = tile.getImprovementToRepair()!!
         val turnsToBuild = pillagedImprovement.getTurnsToBuild(unit.civ, unit)
         // cap repair to number of turns to build original improvement
-        val normalTurns = repairTurns.coerceAtMost(turnsToBuild)
-        return if (com.unciv.logic.campaign.CivilWarCampaign.isActive(unit.civ.gameInfo) &&
-            unit.civ.tech.isResearched("Military Transport") && pillagedImprovement.name in setOf("Road", "Railroad"))
-            ((normalTurns + 1) / 2).coerceAtLeast(1) else normalTurns
+        return repairTurns.coerceAtMost(turnsToBuild)
     }
 
     // Public - used in WorkerAutomation

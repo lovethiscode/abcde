@@ -85,16 +85,8 @@ interface PlatformSpecific {
     /** Features implemented by this platform. Existing platforms support both by default. */
     val platformCapabilities: PlatformCapabilities
         get() = PlatformCapabilities()
-
-    val achievementsAvailable: Boolean
-        get() = false
-    fun showAchievements() {}
-    fun showAchievementGuide() {}
     val platformSettingsAvailable: Boolean get() = false
     fun showPlatformSettings() {}
-
-    val campaignSharingAvailable: Boolean get() = false
-    fun showCampaignShare(data: com.unciv.logic.campaign.CampaignShareData) {}
     val endlessSharingAvailable: Boolean get() = false
     fun showEndlessShare(data: com.unciv.logic.endless.EndlessShareData) {}
 

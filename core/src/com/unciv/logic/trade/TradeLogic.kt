@@ -1,6 +1,5 @@
 package com.unciv.logic.trade
 
-import com.unciv.logic.achievements.AchievementTracker
 
 import com.unciv.Constants
 import com.unciv.logic.city.managers.SpyFleeReason
@@ -42,7 +41,7 @@ class TradeLogic(val ourCivilization: Civilization, val otherCivilization: Civil
         val offers = TradeOffersList()
         if (civInfo.isCityState || otherCiv.isCityState) return offers
         
-        if (civInfo.isAtWarWith(otherCiv) && !com.unciv.logic.campaign.CampaignRules.peaceBlocked(civInfo, otherCiv))
+        if (civInfo.isAtWarWith(otherCiv))
             offers.add(TradeOffer(Constants.peaceTreaty, TradeOfferType.Treaty, speed = civInfo.gameInfo.speed))
         
         if (civInfo.diplomacyFunctions.meetsEmbassyRequirementFor(otherCiv)
@@ -75,7 +74,7 @@ class TradeLogic(val ourCivilization: Civilization, val otherCivilization: Civil
         offers.add(TradeOffer(Constants.flatGold, TradeOfferType.Gold, civInfo.gold, speed = civInfo.gameInfo.speed))
         offers.add(TradeOffer(Constants.goldPerTurn, TradeOfferType.Gold_Per_Turn, civInfo.stats.statsForNextTurn.gold.toInt(), civInfo.gameInfo.speed))
 
-        if (!com.unciv.logic.campaign.CivilWarCampaign.isActive(civInfo.gameInfo) && !civInfo.isOneCityChallenger() && !otherCiv.isOneCityChallenger())
+        if (!civInfo.isOneCityChallenger() && !otherCiv.isOneCityChallenger())
             for (city in civInfo.cities.filterNot { it.isCapital() || it.isInResistance() })
                 offers.add(TradeOffer(city.id, TradeOfferType.City, speed = civInfo.gameInfo.speed))
 
@@ -101,7 +100,7 @@ class TradeLogic(val ourCivilization: Civilization, val otherCivilization: Civil
         }
         
         val thirdCivsAtWarTheyKnow = otherCiv.getKnownCivs().filter {
-            it.isAtWarWith(civInfo) && !com.unciv.logic.campaign.CampaignRules.peaceBlocked(civInfo, it) && !it.isDefeated()
+            it.isAtWarWith(civInfo) && !it.isDefeated()
                 && !it.gameInfo.ruleset.modOptions.hasUnique(UniqueType.DiplomaticRelationshipsCannotChange)
         }
 
@@ -114,16 +113,11 @@ class TradeLogic(val ourCivilization: Civilization, val otherCivilization: Civil
         return offers
     }
 
-    fun acceptTrade(applyGifts: Boolean = true): Unit = AchievementTracker.action(ourCivilization.gameInfo) {
+    fun acceptTrade(applyGifts: Boolean = true): Unit = com.unciv.logic.endless.EndlessRules.action(ourCivilization.gameInfo) {
         if (ourCivilization.gameInfo.endless != null) return@action
-        if (com.unciv.logic.campaign.CampaignRules.peaceBlocked(ourCivilization, otherCivilization) &&
-            (currentTrade.ourOffers + currentTrade.theirOffers).any { it.name == Constants.peaceTreaty }) return@action
-        if (com.unciv.logic.campaign.CivilWarCampaign.isActive(ourCivilization.gameInfo) &&
-            (currentTrade.ourOffers + currentTrade.theirOffers).any { it.type == TradeOfferType.City }) return@action
         val ourDiploManager = ourCivilization.getDiplomacyManager(otherCivilization)!!
         val theirDiploManager = otherCivilization.getDiplomacyManager(ourCivilization)!!
 
-        val achievementExchange = com.unciv.logic.achievements.AchievementExtendedRules.beforeTrade(ourCivilization, otherCivilization, currentTrade)
 
         ourDiploManager.apply {
             trades.add(currentTrade)
@@ -292,7 +286,5 @@ class TradeLogic(val ourCivilization: Civilization, val otherCivilization: Civil
 
         otherCivilization.cache.updateCivResources()
         otherCivilization.updateStatsForNextTurn()
-        com.unciv.logic.achievements.AchievementExtendedRules.afterTrade(achievementExchange)
-        AchievementTracker.tradeCompleted(ourCivilization, otherCivilization, currentTrade)
     }
 }

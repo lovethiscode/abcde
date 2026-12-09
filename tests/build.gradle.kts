@@ -38,7 +38,6 @@ tasks {
 
         jvmArgumentProviders.add(MockitoAgentArgumentProvider(mockitoAgent))
 
-        System.getProperty("unciv.campaignEvidenceDir")?.let { systemProperty("unciv.campaignEvidenceDir", it) }
 
         // Forward latency-test save file path to the test JVM
         System.getProperty("unciv.nextTurnSaveFile")?.let { systemProperty("unciv.nextTurnSaveFile", it) }
@@ -83,21 +82,7 @@ tasks.register("ojhClasspath") {
     doLast { println(cp.asPath) }
 }
 
-// Explicit authoring command; tests and game startup never rewrite packaged campaign scenes.
-tasks.register<JavaExec>("writeCampaignScenario") {
-    group = "development"
-    mainClass.set("com.unciv.dev.CampaignScenarioWriter")
-    classpath = sourceSets["test"].runtimeClasspath
-    workingDir = file("../android/assets")
-}
 
-// Explicitly regenerate only the historical campaign's immutable starting state.
-tasks.register<JavaExec>("writeCivilWarScenario") {
-    group = "development"
-    mainClass.set("com.unciv.dev.CivilWarScenarioWriter")
-    classpath = sourceSets["test"].runtimeClasspath
-    workingDir = file("../android/assets")
-}
 
 tasks.register<JavaExec>("writeEndlessScenario") {
     group = "development"
@@ -120,12 +105,4 @@ tasks.register<JavaExec>("endlessStress") {
     classpath = sourceSets["test"].runtimeClasspath
     workingDir = file("../android/assets")
     args = (project.findProperty("endless.output") as? String)?.let { listOf(it) } ?: emptyList()
-}
-
-tasks.register<JavaExec>("civilWarRoutes") {
-    group = "verification"
-    mainClass.set("com.unciv.dev.CivilWarRoutes")
-    classpath = sourceSets["test"].runtimeClasspath
-    workingDir = file("../android/assets")
-    args = (project.findProperty("civilWar.args") as String).split(" ")
 }

@@ -97,7 +97,6 @@ object NextTurnAutomation {
         AutomationPreview.checkpoint(civInfo)
         val cache = AutomationCache()
         automateUnits(civView, cache)  // this is the most expensive part
-        if (com.unciv.logic.campaign.CivilWarCampaign.hasEnded(civInfo.gameInfo)) return@timeThis
 
         if (tradeAndChangeState && civInfo.isMajorCiv) {
             if (civView.isReligionEnabled()) {
@@ -465,12 +464,10 @@ object NextTurnAutomation {
         if (civView.cities().isNotEmpty()) automateSettlerEscorting(civView)
 
         for (city in citiesRequiringManualPlacement) {
-            if (com.unciv.logic.campaign.CivilWarCampaign.hasEnded(civInfo.gameInfo)) return
             automateCityConquer(civView, city, cache)
         }
 
         for (unit in unitsInPriorityOrder()) {
-            if (com.unciv.logic.campaign.CivilWarCampaign.hasEnded(civInfo.gameInfo)) return
             // spaceship parts and settlers have already moved
             if (unit.hasUnique(UniqueType.SpaceshipPart) || unit.hasUnique(UniqueType.FoundCity)) continue
             if (!isStillOurUnit(unit, civView)) continue
@@ -513,7 +510,6 @@ object NextTurnAutomation {
         
         
         fun attackIfPossible(unit: MapUnit, tile: Tile){
-            if (com.unciv.logic.campaign.CivilWarCampaign.hasEnded(civInfo.gameInfo)) return
             val attackableTile = TargetHelper.getAttackableEnemies(unit,
                 unit.movement.getDistanceToTiles(), listOf(tile)).firstOrNull()
             if (attackableTile != null)
@@ -537,10 +533,8 @@ object NextTurnAutomation {
         // If there are no units, this means attacking the city
         val meleeUnits = ourUnitsInRange(5).filter { it.baseUnit.isMelee() }
         for (unit in meleeUnits.sortedByDescending { it.baseUnit.getForceEvaluation() }) {
-            if (com.unciv.logic.campaign.CivilWarCampaign.hasEnded(civInfo.gameInfo)) return
             // We're so close, full speed ahead!
             if (city.health < city.getMaxHealth() / 5) attackIfPossible(unit, city.getCenterTile())
-            if (com.unciv.logic.campaign.CivilWarCampaign.hasEnded(civInfo.gameInfo)) return
             
             val tilesToTarget = city.getCenterTile().getTilesInDistance(4).toList()
             

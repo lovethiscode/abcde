@@ -1,7 +1,6 @@
 package com.unciv.ui.screens.worldscreen
 
 import com.unciv.logic.GameInfo
-import com.unciv.logic.campaign.CampaignState
 import com.unciv.logic.endless.EndlessState
 import com.unciv.models.metadata.GameSettings
 import com.unciv.testing.BaseTestRunner
@@ -39,10 +38,6 @@ class AutoPlayModeTest {
         }
     }
 
-    @Test fun campaignRejectsQueuedAndSingleTurnJobs() {
-        for (endTurn in listOf(false, true))
-            checkJob(GameInfo().apply { campaign = CampaignState() }, false, endTurn)
-    }
 
     @Test fun endlessRejectsQueuedAndSingleTurnJobs() {
         for (endTurn in listOf(false, true))
@@ -62,7 +57,6 @@ class AutoPlayModeTest {
         TestGame()
         val settings = GameSettings.GameSettingsAutoPlay().apply { autoPlayMaxTurns = 10 }
         for (gameInfo in listOf(
-            GameInfo().apply { campaign = CampaignState() },
             GameInfo().apply { endless = EndlessState() }
         )) {
             val autoPlay = AutoPlay(settings)

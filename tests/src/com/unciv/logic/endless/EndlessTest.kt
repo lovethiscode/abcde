@@ -3,7 +3,6 @@ package com.unciv.logic.endless
 import com.badlogic.gdx.Gdx
 import com.unciv.UncivGame
 import com.unciv.logic.GameInfo
-import com.unciv.logic.achievements.AchievementTracker
 import com.unciv.logic.battle.Battle
 import com.unciv.logic.battle.CityCombatant
 import com.unciv.logic.battle.MapUnitCombatant
@@ -36,7 +35,7 @@ class EndlessTest {
     private fun clearWave(g: GameInfo, number: Int) {
         val wave = g.endless!!.waves.single { it.number == number }
         check(wave.members.all { it.unitId != 0 })
-        AchievementTracker.action(g) {
+        com.unciv.logic.endless.EndlessRules.action(g) {
             for (id in wave.members.map { it.unitId }) {
                 val unit = EndlessRules.invaders(g).units.getCivUnits().single { it.id == id }
                 unit.destroy()

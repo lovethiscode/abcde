@@ -129,7 +129,6 @@ class EndlessPersistenceTest {
     @Test fun `save isolation and mode clone preserve bounded pending identities`() {
         val files = UncivFiles(Gdx.files, temporary.root.path)
         val normal = files.getLocalFile("SaveFiles/Autosave"); normal.parent().mkdirs(); normal.writeString("ordinary", false)
-        val campaign = files.getLocalFile("Campaigns/untouched"); campaign.parent().mkdirs(); campaign.writeString("campaign", false)
         val g = game(); g.endless!!.recordEligible = false
         for (round in 1..1000) {
             g.endless!!.completedRounds = round - 1
@@ -141,7 +140,6 @@ class EndlessPersistenceTest {
         assertEquals(com.unciv.json.json().toJson(g.endless), com.unciv.json.json().toJson(copy.endless))
         assertTrue(copy.endless!!.activeCount <= 40); assertTrue(copy.endless!!.pendingCount <= 16)
         assertTrue(com.unciv.json.json().toJson(copy.endless).toByteArray().size < 256 * 1024)
-        assertEquals("ordinary", normal.readString()); assertEquals("campaign", campaign.readString())
         assertFalse(files.getLocalFile("SaveFiles/QuickSave").exists())
     }
 

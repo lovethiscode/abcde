@@ -2,7 +2,6 @@ package com.unciv.logic.city
 
 import com.unciv.logic.automation.AutomationPreview
 
-import com.unciv.logic.achievements.AchievementTracker
 
 import com.unciv.GUI
 import com.unciv.UncivGame
@@ -379,7 +378,7 @@ class CityConstructions : IsPartOfGameInfoSerialization {
             if (inProgressConstructions.containsKey(constructionName)
                     && inProgressConstructions[constructionName]!! >= productionCost) {
                 val potentialOverflow = inProgressConstructions[constructionName]!! - productionCost
-                if (completeConstruction(construction, normalProduction = true)) {
+                if (completeConstruction(construction)) {
                     // See the URL below for explanation for this cap
                     // https://forums.civfanatics.com/threads/hammer-overflow.419352/
                     val maxOverflow = maxOf(productionCost, city.cityStats.currentCityStats.production.roundToInt())
@@ -403,7 +402,6 @@ class CityConstructions : IsPartOfGameInfoSerialization {
             if (getWorkDone(currentName) == 0) {
                 constructionBegun(getConstruction(currentName))
             }
-            com.unciv.logic.achievements.AchievementExtendedRules.productionAdded(city, cityStats.production.roundToInt(), cityStats)
             addProductionPoints(cityStats.production.roundToInt() + productionOverflow)
             productionOverflow = 0
         }
@@ -517,7 +515,6 @@ class CityConstructions : IsPartOfGameInfoSerialization {
                     inProgressConstructions[cheapestUpgradeUnit.name] = (inProgressConstructions[cheapestUpgradeUnit.name] ?: 0) + workDone
                 }
             }
-            com.unciv.logic.achievements.AchievementExtendedRules.productionReset(city, constructionName)
             inProgressConstructions.remove(constructionName)
         }
     }
@@ -553,9 +550,8 @@ class CityConstructions : IsPartOfGameInfoSerialization {
     }
 
     /** Returns false if we tried to construct a unit but it has nowhere to go */
-    fun completeConstruction(construction: INonPerpetualConstruction, normalProduction: Boolean = false): Boolean = AchievementTracker.action(city.civ.gameInfo) {
-        if ((!com.unciv.logic.campaign.CivilWarCampaign.constructionAllowed(city, construction.name) || !com.unciv.logic.endless.EndlessRules.constructionAllowed(city, construction.name))) return@action false
-        if (com.unciv.logic.campaign.CivilWarCampaign.isActive(city.civ.gameInfo) && !construction.isBuildable(this)) return@action false
+    fun completeConstruction(construction: INonPerpetualConstruction): Boolean = com.unciv.logic.endless.EndlessRules.action(city.civ.gameInfo) {
+        if (!com.unciv.logic.endless.EndlessRules.constructionAllowed(city, construction.name)) return@action false
         var unit: MapUnit? = null
         if (construction is Building) construction.construct(this)
         else if (construction is BaseUnit) {
@@ -639,8 +635,6 @@ class CityConstructions : IsPartOfGameInfoSerialization {
                     pediaAction, NotificationCategory.General, NotificationIcon.Construction, buildingIcon)
             }
         }
-        com.unciv.logic.campaign.CampaignRules.productionCompleted(city, construction.name, unit)
-        if (construction is Building) AchievementTracker.buildingProduced(city, construction, normalProduction)
         true
     }
 
@@ -661,7 +655,6 @@ class CityConstructions : IsPartOfGameInfoSerialization {
             city.health += (building.cityHealth.toFloat() * city.health.toFloat() / city.getMaxHealth().toFloat()).toInt()
         }
         builtBuildingObjects = builtBuildingObjects.withItem(building)
-        AchievementTracker.buildingOwned(city, building)
         builtBuildings.add(buildingName)
 
         updateUniques()
@@ -743,7 +736,6 @@ class CityConstructions : IsPartOfGameInfoSerialization {
     fun removeBuilding(building: Building) {
         check(city.civ.gameInfo.endless?.let { it.modeVersion == 2 && !it.coreLost && building.name == "Palace" } != true) { "The defense Palace cannot be removed." }
         builtBuildingObjects = builtBuildingObjects.withoutItem(building)
-        com.unciv.logic.achievements.AchievementExtendedRules.productionReset(city, building.name)
         builtBuildings.remove(building.name)
         
         if (building.hasCreateOneImprovementUnique()){
@@ -819,7 +811,6 @@ class CityConstructions : IsPartOfGameInfoSerialization {
         if (city.civ.gameInfo.endless != null && (stat != Stat.Gold ||
                 !com.unciv.logic.endless.EndlessRules.constructionAllowed(city, construction.name) ||
                 !isConstructionPurchaseAllowed(construction, stat, construction.getStatBuyCost(city, stat) ?: return false))) return false
-        if (com.unciv.logic.campaign.CampaignRules.purchaseBlocked(city, construction.name, stat)) return false
         AutomationPreview.choice(city.civ, "purchase:${stat.name}", construction.name, city = city, tile = tile)
         // Support UniqueType.CreatesOneImprovement: it is active when getImprovementToCreate returns an improvement
         val improvementToPlace = (construction as? Building)?.getImprovementToCreate(city.getRuleset(), city.civ)
@@ -838,7 +829,6 @@ class CityConstructions : IsPartOfGameInfoSerialization {
                 ?: return false  // nothing built - no pay
         }
 
-        com.unciv.logic.achievements.AchievementExtendedRules.productionReset(city, construction.name)
         if (!city.civ.gameInfo.gameParameters.godMode) {
             val constructionCost = construction.getStatBuyCost(city, stat)
                 ?: return false // We should never end up here anyway, so things have already gone _way_ wrong
@@ -875,7 +865,7 @@ class CityConstructions : IsPartOfGameInfoSerialization {
 
         // A purchase should never leave the city idle if we invalidated or emptied the queue
         if (isQueueEmptyOrIdle()) chooseNextConstruction()
-        AchievementTracker.settle(city.civ.gameInfo)
+        com.unciv.logic.endless.EndlessRules.actionSettled(city.civ.gameInfo)
         return true
     }
 
@@ -885,7 +875,6 @@ class CityConstructions : IsPartOfGameInfoSerialization {
     @Readonly
     fun isConstructionPurchaseAllowed(construction: INonPerpetualConstruction, stat: Stat, constructionBuyCost: Int): Boolean {
         return when {
-            com.unciv.logic.campaign.CampaignRules.purchaseBlocked(city, construction.name, stat) -> false
             city.isPuppet && !city.getMatchingUniques(UniqueType.MayBuyConstructionsInPuppets).any() -> false
             city.isInResistance() -> false
             !construction.isPurchasable(city.cityConstructions) -> false    // checks via 'rejection reason'
@@ -966,7 +955,6 @@ class CityConstructions : IsPartOfGameInfoSerialization {
 
     @Readonly
     fun canAddToQueue(construction: IConstruction, queue: List<String> = constructionQueue): Boolean {
-        if (!com.unciv.logic.campaign.CivilWarCampaign.constructionAllowed(city, construction.name)) return false
         // [queue] is a snapshot: by default taken here, otherwise by a caller that checks several things in a row
         if (queue.size >= queueMaxSize) return false
         if (construction is Building && queue.contains(construction.name)) return false

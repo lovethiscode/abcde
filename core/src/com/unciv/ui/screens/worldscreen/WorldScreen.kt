@@ -183,8 +183,7 @@ class WorldScreen(
 
     /** `true` when it's the player's turn unless he is a spectator */
     val canChangeState
-        get() = isPlayersTurn && !viewingCiv.isSpectator && !com.unciv.logic.endless.EndlessRules.blocked(gameInfo) &&
-            gameInfo.campaign?.let { it.resultStars > 0 || it.failed } != true
+        get() = isPlayersTurn && !viewingCiv.isSpectator && !com.unciv.logic.endless.EndlessRules.blocked(gameInfo)
 
     val mapHolder = WorldMapHolder(this, gameInfo.tileMap)
 
@@ -213,15 +212,6 @@ class WorldScreen(
         label.wrap = true
         onActivation { com.unciv.ui.screens.endless.EndlessPopup(this@WorldScreen) }
     }
-    internal var campaignResultShown = false
-    private val campaignButton = "Campaign objectives".toTextButton().apply {
-        name = "ui-campaign-objectives"
-        label.setFontSize(UiTypography.size(TextRole.Control, legacySize = 16))
-        label.wrap = true
-        label.setAlignment(Align.left)
-        pad(8f, 14f, 8f, 14f)
-        onActivation { com.unciv.ui.screens.campaign.CampaignTasksPopup(this@WorldScreen) }
-    }
     internal val tutorialTaskTable = TutorialTaskTable(this).apply { name = "ui-tutorial-task" }
 
     private var nextTurnUpdateJob: Job? = null
@@ -233,7 +223,6 @@ class WorldScreen(
     internal fun layoutBattlefieldHud() { battlefieldHud?.layout() }
     internal fun layoutModeStatus(left: Float, width: Float, top: Float): Float {
         val button = when {
-            campaignButton.isVisible -> campaignButton
             endlessButton.isVisible -> endlessButton
             else -> return 0f
         }
@@ -271,7 +260,6 @@ class WorldScreen(
         stage.addActor(mapHolder)
         stage.scrollFocus = mapHolder
         stage.addActor(notificationsScroll)  // very low in z-order, so we're free to let it extend _below_ tile info and minimap if we want
-        stage.addActor(campaignButton)
         stage.addActor(endlessButton)
         stage.addActor(tutorialTaskTable)    // behind topBar!
         stage.addActor(topBar)
@@ -378,7 +366,7 @@ class WorldScreen(
     fun openSaveGameScreen() {
         // See #10353 - we don't support locally saving an online multiplayer game
         if (gameInfo.gameParameters.isOnlineMultiplayer) return
-        if (gameInfo.campaign != null || gameInfo.endless != null) {
+        if (gameInfo.endless != null) {
             QuickSave.save(gameInfo, this)
             return
         }
@@ -445,8 +433,7 @@ class WorldScreen(
         topBar.isVisible = uiEnabled
         statusButtons.isVisible = uiEnabled
         techPolicyAndDiplomacy.isVisible = uiEnabled
-        tutorialTaskTable.isVisible = uiEnabled && gameInfo.campaign == null && gameInfo.endless == null
-        campaignButton.isVisible = uiEnabled && gameInfo.campaign != null
+        tutorialTaskTable.isVisible = uiEnabled && gameInfo.endless == null
         bottomTileInfoTable.isVisible = uiEnabled
         unitActionsTable.isVisible = uiEnabled
         notificationsScroll.isVisible = uiEnabled
@@ -563,24 +550,6 @@ class WorldScreen(
         mapHolder.updateTiles(getGameViewConsideringForOfWar().civView)
 
         topBar.update(selectedCiv)
-        campaignButton.isVisible = uiEnabled && gameInfo.campaign != null
-        if (campaignButton.isVisible) {
-            com.unciv.logic.campaign.CampaignRules.actionSettled(gameInfo)
-            val state = gameInfo.campaign!!
-            val result = com.unciv.logic.campaign.CampaignRules.evaluate(gameInfo)
-            val progress = "${listOf(result.main, result.worker, result.population).count { it }} / 3"
-            val round = if (state.definition.hardTurnLimit > 0)
-                "第 [${(state.completedRounds + 1).coerceAtMost(state.definition.hardTurnLimit)}] / [${state.definition.hardTurnLimit}] 回合"
-            else "第 [${state.completedRounds + 1}] 回合"
-            campaignButton.setText(when {
-                state.resultStars > 0 || state.failed -> "查看战役结果 · [${state.definition.title}]\n[$progress] 目标 · [$round]"
-                result.main && !state.definition.automatic -> "战役可结算 · [${state.definition.title}]\n[$progress] 目标 · [$round]"
-                else -> "战役任务 · [${state.definition.title}]\n[$progress] 目标 · [$round]"
-            }.tr())
-            campaignButton.labelCell.prefWidth((stage.width * .42f).coerceIn(220f, 420f))
-            campaignButton.pack()
-            campaignButton.setPosition((stage.width - campaignButton.width) / 2, stage.height - topBar.height - campaignButton.height - 6f)
-        }
 
         endlessButton.isVisible = uiEnabled && gameInfo.endless != null
         if (endlessButton.isVisible) {
@@ -615,31 +584,13 @@ class WorldScreen(
 
         if (!hasOpenPopups() && !autoPlay.isAutoPlaying() && isPlayersTurn) {
             when {
-                gameInfo.campaign?.let { it.resultStars > 0 || it.failed } == true && !campaignResultShown -> {
-                    campaignResultShown = true
-                    autoPlay.stopAutoPlay()
-                    Concurrency.runOnGLThread {
-                        try {
-                            game.files.autosaves.autoSaveJob?.join()
-                            com.unciv.logic.campaign.CampaignStore(game.files).save(gameInfo)
-                            com.unciv.ui.screens.campaign.CampaignTasksPopup(this@WorldScreen)
-                        } catch (ex: Exception) {
-                            com.unciv.utils.Log.error("Campaign result save failed", ex)
-                            com.unciv.ui.popups.ToastPopup("战役成绩尚未保存，请通过任务面板重试保存。", this@WorldScreen)
-                        }
-                    }
-                }
-                gameInfo.campaign?.let { !it.briefingSeen && it.resultStars == 0 && !it.failed } == true -> {
-                    gameInfo.campaign!!.briefingSeen = true
-                    com.unciv.ui.screens.campaign.CampaignTasksPopup(this)
-                }
                 viewingCiv.shouldShowDiplomaticVotingResults() ->
                     UncivGame.Current.pushScreen{ DiplomaticVoteResultScreen(gameInfo.diplomaticVictoryVotesCast, viewingCiv) }
-                gameInfo.campaign == null && gameInfo.endless == null && !gameInfo.oneMoreTurnMode && (viewingCiv.isDefeated() || gameInfo.checkForVictory()) ->
+                gameInfo.endless == null && !gameInfo.oneMoreTurnMode && (viewingCiv.isDefeated() || gameInfo.checkForVictory()) ->
                     game.pushScreen{ VictoryScreen(this) }
                 hasPendingFreeGreatPerson() && !deferFreeGreatPersonPicker ->
                     openGreatPersonPicker()
-                !com.unciv.logic.endless.EndlessRules.blocked(gameInfo) && gameInfo.campaign?.let { it.resultStars > 0 || it.failed } != true && viewingCiv.popupAlerts.any() -> AlertPopup(this, viewingCiv.popupAlerts.first())
+                !com.unciv.logic.endless.EndlessRules.blocked(gameInfo) && viewingCiv.popupAlerts.any() -> AlertPopup(this, viewingCiv.popupAlerts.first())
                 viewingCiv.tradeRequests.isNotEmpty() -> {
                     // In the meantime this became invalid, perhaps because we accepted previous trades
                     for (tradeRequest in viewingCiv.tradeRequests.toList())
@@ -672,7 +623,7 @@ class WorldScreen(
         }
 
         // Late: the task card is fitted into the room left by the widgets around it, so they must have their final size
-        if (uiEnabled && gameInfo.campaign == null && gameInfo.endless == null) tutorialTaskTable.update()
+        if (uiEnabled && gameInfo.endless == null) tutorialTaskTable.update()
         else tutorialTaskTable.isVisible = false
 
         if (com.unciv.ui.popups.OrdinaryGameFeedback.enabled(this)) {
@@ -971,10 +922,6 @@ class WorldScreen(
         if (fromAutoPlay && !gameInfo.allowsPlayerAutoPlay()) return
         if (com.unciv.logic.endless.EndlessRules.blocked(gameInfo)) {
             com.unciv.ui.screens.endless.EndlessPopup(this)
-            return
-        }
-        if (gameInfo.campaign?.let { it.resultStars > 0 || it.failed } == true) {
-            com.unciv.ui.screens.campaign.CampaignTasksPopup(this)
             return
         }
         if (!isActiveWorldScreen()) return

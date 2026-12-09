@@ -5,5 +5,4 @@
     <exclude domain="sharedpref" path="android-cloud.xml" />
     <exclude domain="file" path="CloudSave/" />
     <exclude domain="file" path="analytics/" />
-    <exclude domain="file" path="Campaigns/cloud-receipt.json" />
 </full-backup-content>

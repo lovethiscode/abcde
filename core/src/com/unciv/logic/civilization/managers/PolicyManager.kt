@@ -2,8 +2,6 @@ package com.unciv.logic.civilization.managers
 
 import com.unciv.logic.automation.AutomationPreview
 
-import com.unciv.logic.achievements.AchievementRules
-import com.unciv.logic.achievements.AchievementTracker
 
 import com.unciv.logic.IsPartOfGameInfoSerialization
 import com.unciv.logic.civilization.Civilization
@@ -224,7 +222,7 @@ class PolicyManager : IsPartOfGameInfoSerialization {
      */
     @Readonly
     fun isAdoptable(policy: Policy, checkEra: Boolean = true): Boolean {
-        if ((civInfo.gameInfo.endless != null || com.unciv.logic.campaign.CivilWarCampaign.isActive(civInfo.gameInfo))) return false
+        if (civInfo.gameInfo.endless != null) return false
         if (isAdopted(policy.name)) return false
         if (policy.policyBranchType == PolicyBranchType.BranchComplete) return false
         if (!getAdoptedPolicies().containsAll(policy.requires!!)) return false
@@ -237,7 +235,7 @@ class PolicyManager : IsPartOfGameInfoSerialization {
 
     @Readonly
     fun canAdoptPolicy(): Boolean {
-        if ((civInfo.gameInfo.endless != null || com.unciv.logic.campaign.CivilWarCampaign.isActive(civInfo.gameInfo))) return false
+        if (civInfo.gameInfo.endless != null) return false
         if (civInfo.isSpectator) return false
         if (freePolicies == 0 && storedCulture < getCultureNeededForNextPolicy()) return false
         if (allPoliciesAdopted(true)) return false
@@ -245,8 +243,8 @@ class PolicyManager : IsPartOfGameInfoSerialization {
     }
 
 
-    fun adopt(policy: Policy, branchCompletion: Boolean = false): Unit = AchievementTracker.action(civInfo.gameInfo) {
-        if ((civInfo.gameInfo.endless != null || com.unciv.logic.campaign.CivilWarCampaign.isActive(civInfo.gameInfo))) return@action
+    fun adopt(policy: Policy, branchCompletion: Boolean = false): Unit = com.unciv.logic.endless.EndlessRules.action(civInfo.gameInfo) {
+        if (civInfo.gameInfo.endless != null) return@action
 
         if (!branchCompletion) {
             AutomationPreview.choice(civInfo, "policy", policy.name)
@@ -294,8 +292,6 @@ class PolicyManager : IsPartOfGameInfoSerialization {
         }
 
         if (!canAdoptPolicy()) shouldOpenPolicyPicker = false
-        AchievementTracker.eventCompleted(civInfo, "N03")
-        if (branchCompletion) AchievementTracker.eventCompleted(civInfo, "N22")
     }
 
     /**

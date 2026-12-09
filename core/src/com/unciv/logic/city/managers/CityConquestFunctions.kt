@@ -1,6 +1,5 @@
 package com.unciv.logic.city.managers
 
-import com.unciv.logic.achievements.AchievementTracker
 
 import com.unciv.Constants
 import com.unciv.GUI
@@ -152,8 +151,7 @@ class CityConquestFunctions(val city: City) {
 
 
     /** This happens when we either puppet OR annex, basically whenever we conquer a city and don't liberate it */
-    fun puppetCity(conqueringCiv: Civilization): Unit = AchievementTracker.action(conqueringCiv.gameInfo) {
-        com.unciv.logic.campaign.CampaignRules.cityConquered(city, conqueringCiv)
+    fun puppetCity(conqueringCiv: Civilization): Unit = com.unciv.logic.endless.EndlessRules.action(conqueringCiv.gameInfo) {
         val oldCiv = city.civ
 
         // must be before moving the city to the conquering civ,
@@ -163,7 +161,6 @@ class CityConquestFunctions(val city: City) {
         conquerCity(conqueringCiv, oldCiv, conqueringCiv)
         makePuppet()
         city.cityStats.update()
-        AchievementTracker.cityConquered(city)
     }
 
     private fun makePuppet(){
@@ -207,7 +204,7 @@ class CityConquestFunctions(val city: City) {
         }
     }
 
-    fun liberateCity(conqueringCiv: Civilization): Unit = AchievementTracker.action(conqueringCiv.gameInfo) {
+    fun liberateCity(conqueringCiv: Civilization): Unit = com.unciv.logic.endless.EndlessRules.action(conqueringCiv.gameInfo) {
         if (city.foundingCivObject == null) { // this should never happen but just in case...
             this.puppetCity(conqueringCiv)
             this.annexCity()
@@ -220,7 +217,6 @@ class CityConquestFunctions(val city: City) {
         diplomaticRepercussionsForLiberatingCity(conqueringCiv, oldCiv)
 
         conquerCity(conqueringCiv, oldCiv, foundingCiv)
-        if (foundingCiv != conqueringCiv) AchievementTracker.cityLiberated(city)
 
         if (foundingCiv.cities.size == 1) {
             // Resurrection!
@@ -248,8 +244,7 @@ class CityConquestFunctions(val city: City) {
         for (unit in city.getTiles().flatMap { it.getUnits() }.toList())
             if (!unit.movement.canPassThrough(unit.currentTile))
                 unit.movement.teleportToClosestMoveableTile()
-        com.unciv.logic.achievements.AchievementExtendedRules.liberated(city, conqueringCiv)
-        AchievementTracker.settle(conqueringCiv.gameInfo)
+        com.unciv.logic.endless.EndlessRules.actionSettled(conqueringCiv.gameInfo)
     }
 
 
@@ -320,8 +315,6 @@ class CityConquestFunctions(val city: City) {
     fun moveToCiv(newCiv: Civilization) {
         val oldCiv = city.civ
         check(oldCiv.gameInfo.endless?.let { it.modeVersion == 2 && oldCiv.civID == it.playerId && newCiv != oldCiv && !city.hasJustBeenConquered } != true) { "Defense cities cannot be transferred." }
-        com.unciv.logic.achievements.AchievementExtendedRules.ownershipChanged(city, oldCiv, newCiv)
-        com.unciv.logic.campaign.CampaignRules.cityTransferred(city, oldCiv, newCiv)
         if (oldCiv.gameInfo.endless?.playerId == oldCiv.civID && newCiv != oldCiv)
             com.unciv.logic.endless.EndlessRules.loseCore(oldCiv.gameInfo, city.id)
 
@@ -334,7 +327,6 @@ class CityConquestFunctions(val city: City) {
         city.civ = newCiv
         city.id = if (city.id != NO_ID) city.id else pseudoRandomId(newCiv)
         city.state = GameContext(city)
-        AchievementTracker.cityAcquired(city)
         city.hasJustBeenConquered = false
         city.turnAcquired = city.civ.gameInfo.turns
         city.previousOwner = oldCiv.civID

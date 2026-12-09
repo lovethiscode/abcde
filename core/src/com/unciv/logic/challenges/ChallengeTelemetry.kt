@@ -9,21 +9,9 @@ object ChallengeTelemetry {
 
     data class Snapshot(val mode: String, val attempt: String, val level: String, val rules: String,
                         val rounds: Int, val waves: Int = 0, val stages: Int = 0,
-                        val result: String = "", val stars: Int = 0, val reason: String = "",
-                        val nextLevel: String = "", val rewardStage: Int = 0)
+                        val result: String = "", val reason: String = "", val rewardStage: Int = 0)
 
     fun snapshot(game: GameInfo): Snapshot? {
-        game.campaign?.let { s ->
-            return Snapshot("campaign", s.attemptId, s.definition.id,
-                "${s.definition.configVersion}:${s.definition.scoringVersion}:${s.evaluatorVersion}", s.completedRounds,
-                result = if (s.resultStars > 0) "cleared" else if (s.failed) "failed" else "",
-                stars = s.resultStars, reason = if (!s.failed) "" else when {
-                    s.capitalLost -> "capital_lost"
-                    s.protectedUnitLost -> "protected_unit_lost"
-                    s.definition.hardTurnLimit > 0 && s.completedRounds >= s.definition.hardTurnLimit -> "round_limit"
-                    else -> "objective_failed"
-                }, nextLevel = s.definition.nextLevel)
-        }
         game.endless?.let { s ->
             return Snapshot("endless", s.attemptId, s.modeId,
                 "${s.modeVersion}:${s.mapVersion}:${s.balanceVersion}:${s.scoringVersion}:${s.difficultyId}" + (s.stageState?.pace?.let { ":$it" } ?: ""),

@@ -1,6 +1,5 @@
 package com.unciv.logic.map.mapunit.actions
 
-import com.unciv.logic.achievements.AchievementTracker
 
 import com.unciv.logic.civilization.NotificationCategory
 import com.unciv.logic.civilization.NotificationIcon
@@ -26,7 +25,7 @@ object UnitActionsGreatPerson {
             action = {
                 unit.civ.tech.addScience(unit.civ.tech.getScienceFromGreatScientist())
                 unit.consume()
-                AchievementTracker.settle(unit.civ.gameInfo)
+                com.unciv.logic.endless.EndlessRules.actionSettled(unit.civ.gameInfo)
             }.takeIf {
                 unit.hasMovement()
                     && unit.civ.tech.currentTechnologyName() != null

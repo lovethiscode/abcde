@@ -347,7 +347,7 @@ class WorldScreenTopBar(internal val worldScreen: WorldScreen) : Table() {
                 if (BattlefieldHud.enabled) BattlefieldHud.points(20f) else 25f)
             selectedCivIconCell.setActor(selectedCivIcon)
             if (BattlefieldHud.enabled) selectedCivIcon.touchable = Touchable.disabled
-            val displayName = if (worldScreen.gameInfo.endless != null || com.unciv.logic.campaign.CivilWarCampaign.isActive(worldScreen.gameInfo)) worldScreen.selectedCiv.civName else newCiv
+            val displayName = if (worldScreen.gameInfo.endless != null) worldScreen.selectedCiv.civName else newCiv
             selectedCivLabel.setText(displayName.tr(hideIcons = true))
             invalidate()
             pack()

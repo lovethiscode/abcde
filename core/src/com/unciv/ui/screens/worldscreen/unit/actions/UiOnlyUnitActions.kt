@@ -41,10 +41,8 @@ object UiOnlyUnitActions {
         val question = if (unit.currentTile.getOwner() == unit.civ)
             "Disband this unit for [${unit.baseUnit.getDisbandGold(unit.civ)}] gold?"
         else "Do you really want to disband this unit?"
-        val campaignWarning = if (com.unciv.logic.campaign.CivilWarCampaign.isActive(unit.civ.gameInfo) &&
-            unit.name in com.unciv.logic.campaign.CivilWarCampaign.militaryUnits) "\n" + "本次解散计入部队损失，影响部队损失星。".tr() else ""
         return UiUnitAction(UiUnitActionType.DisbandUnit,
-            confirmation = UnitActionConfirmation(question.tr() + campaignWarning, "Disband unit"),
+            confirmation = UnitActionConfirmation(question.tr(), "Disband unit"),
             action = {
                 unit.disband()
                 unit.civ.updateStatsForNextTurn() // less upkeep!

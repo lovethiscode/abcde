@@ -12,7 +12,6 @@ import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.*
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.TimeUtils
-import com.unciv.logic.campaign.CivilWarCampaign
 import com.unciv.logic.civilization.Civilization
 import com.unciv.models.TutorialTrigger
 import com.unciv.models.UncivSound
@@ -83,7 +82,7 @@ class PolicyPickerScreen(
     private fun reward(branch: PolicyBranch) = branch.policies.lastOrNull { it.policyBranchType == PolicyBranchType.BranchComplete }
     private fun done(branch: PolicyBranch) = members(branch).count { policies.isAdopted(it.name) }
     private fun readOnly() = !canChangeState || !viewingCiv.isCurrentPlayer() || viewingCiv.isDefeated() || viewingCiv.isSpectator
-    private fun modeRestricted() = viewingCiv.gameInfo.endless != null || CivilWarCampaign.isActive(viewingCiv.gameInfo)
+    private fun modeRestricted() = viewingCiv.gameInfo.endless != null
     private fun pickable(policy: Policy) = !busy && !readOnly() && policy.policyBranchType != PolicyBranchType.BranchComplete &&
         !policies.isAdopted(policy.name) && policies.isAdoptable(policy) && policies.canAdoptPolicy()
 
@@ -548,7 +547,7 @@ class PolicyPickerScreen(
     private fun overlayHeader(title: String, headerIcon: Actor? = null, titleSize: Int = 18) = Table().apply {
         if (headerIcon != null) add(headerIcon).size(u(32f)).padRight(u(12f))
         add(label(title,titleSize,wrap=true)).growX().minWidth(0f).left()
-        val ordinary = UiNavigation.isMobile && viewingCiv.gameInfo.campaign == null && viewingCiv.gameInfo.endless == null
+        val ordinary = UiNavigation.isMobile && viewingCiv.gameInfo.endless == null
         val dismiss = if (ordinary)
             UiNavigation.dismissButton(appearance.unit).apply {
                 name = "ui-policy-overlay-close"

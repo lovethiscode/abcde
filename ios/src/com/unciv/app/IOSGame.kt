@@ -43,14 +43,8 @@ class IOSGame @JvmOverloads constructor(
     private var invitationForeground = true
     private var invitationDisposed = false
     private var invitationJob: Job? = null
-
-    override val achievementsAvailable get() = runtimeFeatures.achievementsAvailable
-    override val campaignSharingAvailable get() = runtimeFeatures.campaignSharingAvailable
-    override fun showCampaignShare(data: com.unciv.logic.campaign.CampaignShareData) = runtimeFeatures.showCampaignShare(data)
     override val endlessSharingAvailable get() = runtimeFeatures.endlessSharingAvailable
     override val multiplayerLobbyServerUrl get() = runtimeFeatures.multiplayerLobbyServerUrl
-    override fun showAchievements() = runtimeFeatures.showAchievements()
-    override fun showAchievementGuide() = runtimeFeatures.showAchievementGuide()
     override fun showEndlessShare(data: com.unciv.logic.endless.EndlessShareData) = runtimeFeatures.showEndlessShare(data)
 
     override val sourceCodeUrl = "${com.unciv.Constants.uncivRepoURL}tree/${IOSSourceRevision.COMMIT}/"
@@ -124,7 +118,6 @@ class IOSGame @JvmOverloads constructor(
             files.cloudSaveSync = it
             it.requestSync(CloudSyncTrigger.Startup)
         }
-        files.campaignProgressSync = runtimeFeatures.createCampaignProgressSync(files).also { it.requestSync() }
         runtimeFeatures.initialize()
     }
 
@@ -134,7 +127,6 @@ class IOSGame @JvmOverloads constructor(
         ChatWebSocket.resume()
         (Display.platform as IOSDisplay).restoreOrientation()
         cloudSaveService?.requestSync(CloudSyncTrigger.Foreground)
-        files.campaignProgressSync.requestSync()
         runtimeFeatures.onForeground()
     }
 
@@ -232,7 +224,6 @@ class IOSGame @JvmOverloads constructor(
         ChatWebSocket.stop()
         files.cloudSaveSync = CloudSaveSync.None
         cloudSaveService?.close()
-        files.campaignProgressSync.close()
         cloudSaveService = null
         runtimeFeatures.dispose()
         super.dispose()

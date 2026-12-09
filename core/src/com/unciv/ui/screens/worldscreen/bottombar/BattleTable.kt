@@ -597,7 +597,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
                 worldScreen.shouldUpdate = true
             }
             attackButton.onClick(attacker.getAttackSound()) {
-                if (UiNavigation.isMobile && worldScreen.gameInfo.campaign == null && worldScreen.gameInfo.endless == null) {
+                if (UiNavigation.isMobile && worldScreen.gameInfo.endless == null) {
                     val targetName = targetTileView.getCity()?.name ?: targetTileView.baseTerrain
                     ConfirmPopup(worldScreen, "Launch nuclear strike?", "NUKE",
                         presentation = ConfirmPopup.Presentation(

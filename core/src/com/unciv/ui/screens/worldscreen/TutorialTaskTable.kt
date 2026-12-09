@@ -42,7 +42,7 @@ internal class TutorialTaskTable(private val worldScreen: WorldScreen) : Table()
     /** Identifies the content currently built, so an [update] that changes nothing keeps it */
     private var contentHash = 0
     private var battlefieldBounds: Rectangle? = null
-    private val ordinary get() = UiNavigation.isMobile && worldScreen.gameInfo.campaign == null && worldScreen.gameInfo.endless == null
+    private val ordinary get() = UiNavigation.isMobile && worldScreen.gameInfo.endless == null
     private val unit get() = UiTypography.unitsPerPoint(worldScreen.stage)
     private var ordinaryScrollCell: Cell<AutoScrollPane>? = null
     private var ordinaryHeader: Table? = null

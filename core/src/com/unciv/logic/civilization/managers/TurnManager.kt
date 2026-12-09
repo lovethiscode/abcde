@@ -1,6 +1,5 @@
 package com.unciv.logic.civilization.managers
 
-import com.unciv.logic.achievements.AchievementTracker
 import com.unciv.models.metadata.GameSettings
 import com.unciv.view.GameView
 import com.unciv.UncivGame
@@ -34,7 +33,6 @@ class TurnManager(val civInfo: Civilization) {
             civInfo.units.getCivUnits().forEach { UnitTurnManager(it).startTurn() }
             return
         }
-        AchievementTracker.startTurn(civInfo)
 
         for (city in civInfo.cities) city.hasSoldBuildingThisTurn = false
 
@@ -69,9 +67,7 @@ class TurnManager(val civInfo: Civilization) {
 
         civInfo.cache.updateViewableTiles() // adds explored tiles so that the units will be able to perform automated actions better
         civInfo.cache.updateCitiesConnectedToCapital()
-        com.unciv.logic.achievements.AchievementExtendedRules.visibleTurnStart(civInfo)
         startTurnFlags()
-        com.unciv.logic.achievements.AchievementExtendedRules.resistanceChanged(civInfo)
         updateRevolts()
 
         civInfo.forEachTriggeredUnique(UniqueType.TriggerUponTurnStart, civInfo.state, ignoreCities = true) { unique ->
@@ -268,7 +264,7 @@ class TurnManager(val civInfo: Civilization) {
     fun endTurn(progressBar: NextTurnProgress? = null):Unit = timeThis("TurnManager.endTurn") {
         if (com.unciv.logic.endless.EndlessRules.isInvader(civInfo)) {
             civInfo.units.getCivUnits().toList().forEach { UnitTurnManager(it).endTurn() }
-            AchievementTracker.settle(civInfo.gameInfo)
+            com.unciv.logic.endless.EndlessRules.actionSettled(civInfo.gameInfo)
             return
         }
         if (!com.unciv.logic.PlayerDecisionControl.controls(civInfo) && UncivGame.Current.settings.citiesAutoBombardAtEndOfTurn)
@@ -327,7 +323,7 @@ class TurnManager(val civInfo: Civilization) {
                     .sortedWith(priorities)
                     .firstOrNull()
                     ?: break
-                unitToDisband.disband(com.unciv.logic.campaign.CampaignLossReason.Debt)
+                unitToDisband.disband()
                 val unitName = unitToDisband.shortDisplayName()
                 civInfo.addNotification("Cannot provide unit upkeep for $unitName - unit has been disbanded!", NotificationCategory.Units, unitName, NotificationIcon.Death)
                 // No need to recalculate unit upkeep, disband did that in UnitManager.removeUnit
@@ -364,7 +360,7 @@ class TurnManager(val civInfo: Civilization) {
 
         civInfo.resetMilitaryMightCache()
 
-        AchievementTracker.settle(civInfo.gameInfo, atTurnEnd = civInfo.isHuman())
+        com.unciv.logic.endless.EndlessRules.actionSettled(civInfo.gameInfo)
         updateWinningCiv() // Maybe we did something this turn to win
         
         civInfo.lastTurnProcessedWithVersion = UncivGame.VERSION
@@ -372,14 +368,12 @@ class TurnManager(val civInfo: Civilization) {
 
     fun updateWinningCiv() {
         if (civInfo.gameInfo.endless != null) return
-        if (com.unciv.logic.campaign.CivilWarCampaign.isActive(civInfo.gameInfo)) return
         if (civInfo.gameInfo.victoryData != null) return // Game already won
 
         val victoryType = civInfo.victoryManager.getVictoryTypeAchieved()
         if (victoryType != null) {
             civInfo.gameInfo.victoryData =
                     VictoryData(civInfo, victoryType, civInfo.gameInfo.turns)
-            AchievementTracker.settle(civInfo.gameInfo, winner = civInfo, victoryRoute = victoryType)
 
             // Notify other human players about this civInfo's victory
             for (otherCiv in civInfo.gameInfo.civilizations) {

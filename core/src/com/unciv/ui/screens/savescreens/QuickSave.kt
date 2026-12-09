@@ -47,9 +47,7 @@ object QuickSave {
         val toast = ToastPopup("Quickloading...", screen)
         Concurrency.run("QuickLoadGame") {
             try {
-                val loadedGame = if (screen.gameInfo.endless != null) com.unciv.logic.endless.EndlessStore(files).resume() else screen.gameInfo.campaign?.let {
-                    com.unciv.logic.campaign.CampaignStore(files).resume(it.definition.id)
-                } ?: files.loadGameByName("QuickSave")
+                val loadedGame = if (screen.gameInfo.endless != null) com.unciv.logic.endless.EndlessStore(files).resume() else files.loadGameByName("QuickSave")
                 launchOnGLThread {
                     toast.close()
                     UncivGame.Current.loadGame(loadedGame)

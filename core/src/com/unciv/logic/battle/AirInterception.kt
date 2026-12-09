@@ -1,6 +1,5 @@
 package com.unciv.logic.battle
 
-import com.unciv.logic.achievements.AchievementTracker
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.civilization.LocationAction
 import com.unciv.logic.civilization.NotificationCategory
@@ -23,13 +22,13 @@ object AirInterception {
     // sorted by highest Intercept chance (same as regular Intercept)
     fun airSweep(attacker: MapUnitCombatant, attackedTile: Tile) {
         val game = attacker.getCivInfo().gameInfo
-        AchievementTracker.beginAction(game)
+        com.unciv.logic.endless.EndlessRules.beginAction(game)
         var successful = false
         try {
             resolveAirSweep(attacker, attackedTile)
             successful = true
         } finally {
-            AchievementTracker.endAction(game, successful)
+            com.unciv.logic.endless.EndlessRules.endAction(game, successful)
         }
     }
 
@@ -90,18 +89,7 @@ object AirInterception {
             }
 
             // Damage if Air v Air should work similar to Melee
-            val damageDealt: Battle.DamageDealt = Battle.takeDamage(attacker, MapUnitCombatant(interceptor))
-            if (attacker.isDefeated() && damageDealt.defenderDealt > 0)
-                AchievementTracker.killedMilitaryUnit(interceptor, attacker.unit.id,
-                    attacker.getCivInfo().isMajorCiv && attacker.unit.isMilitary(), false)
-            if (interceptor.isDestroyed && damageDealt.attackerDealt > 0)
-                AchievementTracker.killedMilitaryUnit(attacker.unit, interceptor.id,
-                    interceptor.civ.isMajorCiv && interceptor.isMilitary(), true)
-
-            if (attacker.isDefeated() && damageDealt.defenderDealt > 0)
-                com.unciv.logic.campaign.CampaignRules.combatDefeat(MapUnitCombatant(interceptor), attacker.unit)
-            if (interceptor.isDestroyed && damageDealt.attackerDealt > 0)
-                com.unciv.logic.campaign.CampaignRules.combatDefeat(attacker, interceptor)
+            val damageDealt = Battle.takeDamage(attacker, MapUnitCombatant(interceptor))
 
             // 5 XP to both
             Battle.addXp(MapUnitCombatant(interceptor), 5, attacker)
@@ -208,11 +196,6 @@ object AirInterception {
         damage = (damage.toFloat() * damageFactor).toInt().coerceAtMost(attacker.unit.health)
 
         attacker.takeDamage(damage)
-        if (attacker.isDefeated() && damage > 0)
-            AchievementTracker.killedMilitaryUnit(interceptor, attacker.unit.id,
-                attacker.getCivInfo().isMajorCiv && attacker.unit.isMilitary(), false)
-        if (attacker.isDefeated() && damage > 0)
-            com.unciv.logic.campaign.CampaignRules.combatDefeat(MapUnitCombatant(interceptor), attacker.unit)
         if (damage > 0)
             Battle.addXp(MapUnitCombatant(interceptor), 2, attacker)
 

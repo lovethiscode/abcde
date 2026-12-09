@@ -3,7 +3,6 @@ package com.unciv.logic.endless
 import com.badlogic.gdx.Gdx
 import com.unciv.UncivGame
 import com.unciv.logic.GameInfo
-import com.unciv.logic.achievements.AchievementTracker
 import com.unciv.logic.battle.Battle
 import com.unciv.logic.battle.CityCombatant
 import com.unciv.logic.battle.MapUnitCombatant
@@ -30,7 +29,7 @@ class EndlessCitiesTest {
         }
         for (w in g.endless!!.waves.toList()) {
             g.endless!!.completedRounds = w.round - 1; EndlessRules.prepareRound(g)
-            AchievementTracker.action(g) {
+            com.unciv.logic.endless.EndlessRules.action(g) {
                 for (u in EndlessRules.invaders(g).units.getCivUnits().toList()) {
                     EndlessRules.combatDefeat(CityCombatant(EndlessRules.core(g)!!),u); u.destroy()
                 }

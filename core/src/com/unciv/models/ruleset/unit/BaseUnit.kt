@@ -237,11 +237,6 @@ class BaseUnit : RulesetObject(), INonPerpetualConstruction {
         ownQueue: List<String>? = null
     ): Sequence<RejectionReason> = sequence {
 
-        if (com.unciv.logic.campaign.CivilWarCampaign.isActive(civ.gameInfo) && (name !in com.unciv.logic.campaign.CivilWarCampaign.militaryUnits + "Worker" ||
-                city != null && !com.unciv.logic.campaign.CivilWarCampaign.constructionAllowed(city, name))) {
-            yield(RejectionReasonType.ShouldNotBeDisplayed.toInstance())
-            return@sequence
-        }
         if (name == "Settler" && civ.gameInfo.endless?.modeVersion == 2 && !com.unciv.logic.endless.EndlessStageRules.canTrainSettler(civ)) {
             yield(RejectionReasonType.Unbuildable.toInstance())
             return@sequence

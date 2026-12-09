@@ -87,19 +87,6 @@ class WorkerAutomation(
      */
     fun automateWorkerAction(unitView: MapUnitView, dangerousTiles: HashSet<TileView>, cache: AutomationCache): Unit = timeThis("automateWorkerAction") {
         val currentTile = unitView.getTile()
-        if (com.unciv.logic.campaign.CivilWarCampaign.isActive(civInfo.gameInfo)) {
-            val unit = unitView.getUnit()
-            val tile = unit.getTile()
-            val repair = tile.getTilesInDistance(3).filter {
-                it.isPillaged() && it.isVisible(civInfo) && currentTile.tileMapView.getTile(it) !in dangerousTiles && !it.isEnemyTerritory(civInfo) &&
-                    (it == tile || it.civilianUnit == null && unit.movement.canMoveTo(it))
-            }.sortedBy { it.aerialDistanceTo(tile) }.firstOrNull { unit.movement.canReach(it) }
-            if (repair != null) {
-                if (repair != tile) unit.movement.headTowards(repair)
-                if (unit.currentTile == repair) UnitActionsFromUniques.getRepairAction(unit)?.action?.invoke()
-                return@timeThis
-            }
-        }
         val currentTileIsCreatesOneImprovementMarker = currentTile.isMarkedForCreatesOneImprovement()
         // Must be called before any getPriority checks to guarantee the local road cache is processed
         val citiesToConnect = roadBetweenCitiesAutomation.getNearbyCitiesToConnect(unitView, cache)

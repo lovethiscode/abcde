@@ -71,7 +71,6 @@ class AutoPlay(private var autoPlaySettings: GameSettings.GameSettingsAutoPlay) 
             return
         }
         if (autoPlayTurnInProgress) throw IllegalStateException("Trying to start an AutoPlay job while a job is currently running")
-        // Temporarily allow full AI autoplay to exercise the normal achievement rules.
         if (!setPlayerTurnAfterEnd) {
             if (!worldScreen.isPlayersTurn) return
             turnEndAuthorized.set(true)

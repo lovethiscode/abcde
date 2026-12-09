@@ -3,7 +3,6 @@ package com.unciv.logic.endless
 import com.badlogic.gdx.Gdx
 import com.unciv.UncivGame
 import com.unciv.logic.GameInfo
-import com.unciv.logic.achievements.AchievementTracker
 import com.unciv.logic.battle.CityCombatant
 import com.unciv.logic.files.UncivFiles
 import com.unciv.testing.BaseTestRunner
@@ -25,7 +24,7 @@ class EndlessStageTest {
         game.endless!!.completedRounds = round - 1
         EndlessRules.prepareRound(game)
     }
-    private fun clear(game: GameInfo) = AchievementTracker.action(game) {
+    private fun clear(game: GameInfo) = com.unciv.logic.endless.EndlessRules.action(game) {
         for (unit in EndlessRules.invaders(game).units.getCivUnits().toList()) {
             EndlessRules.combatDefeat(CityCombatant(EndlessRules.core(game)!!),unit)
             unit.destroy()

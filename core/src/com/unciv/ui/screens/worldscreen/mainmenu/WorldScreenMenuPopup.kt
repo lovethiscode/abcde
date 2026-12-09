@@ -45,7 +45,7 @@ class WorldScreenMenuPopup(
         innerTable.pad(0f)
         innerTable.defaults().pad(0f)
         clickBehindToClose = true
-        val ordinary = UiNavigation.isMobile && worldScreen.gameInfo.campaign == null && worldScreen.gameInfo.endless == null
+        val ordinary = UiNavigation.isMobile && worldScreen.gameInfo.endless == null
         val unit = when {
             ordinary -> UiTypography.unitsPerPoint(worldScreen.stage)
             UiNavigation.isMobile -> UiTypography.unitsPerPoint(worldScreen.stage)
@@ -142,15 +142,9 @@ class WorldScreenMenuPopup(
             if (endless) com.unciv.ui.screens.endless.EndlessPopup(worldScreen)
             else worldScreen.game.pushScreen { VictoryScreen(worldScreen) }
         })
-        if (worldScreen.game.achievementsAvailable) progress += action("Achievements") {
-            close(); worldScreen.game.showAchievements()
-        }
         val help = arrayListOf(action("Civilopedia", KeyboardBinding.Civilopedia) {
             close(); worldScreen.openCivilopedia()
         })
-        if (worldScreen.game.achievementsAvailable) help += action("Achievement guide") {
-            close(); worldScreen.game.showAchievementGuide()
-        }
         help += action("Options", KeyboardBinding.Options) {
             close(); worldScreen.openOptionsPopup()
         }.apply {

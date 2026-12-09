@@ -91,8 +91,6 @@ class CityStats(val city: City) {
 
     var statsFromTiles = Stats()
 
-    @Transient var romanBonusConstruction = ""
-        private set
     var currentCityStats: Stats = Stats()  // This is so we won't have to calculate this multiple times - takes a lot of time, especially on phones
 
     //endregion
@@ -147,7 +145,7 @@ class CityStats(val city: City) {
         val techEnablingRailroad = railroadImprovement.techRequired
         // If we conquered enemy cities connected by railroad, but we don't yet have that tech,
         // we shouldn't get bonuses, it's as if the tracks are laid out but we can't operate them.
-        if ( (com.unciv.logic.campaign.CivilWarCampaign.isActive(city.civ.gameInfo) || techEnablingRailroad == null || city.civ.tech.isResearched(techEnablingRailroad))
+        if ((techEnablingRailroad == null || city.civ.tech.isResearched(techEnablingRailroad))
                 && (city.isCapital() || isConnectedToCapital(RoadStatus.Railroad)))
             return Stats(production = 25f)
         return null
@@ -203,7 +201,6 @@ class CityStats(val city: City) {
             stats.add(getStatsOfSpecialist(key) * value)
         return stats
     }
-
 
     @Readonly
     private fun getStatsFromUniquesBySource(): StatTreeNode {
@@ -522,8 +519,6 @@ class CityStats(val city: City) {
         val newCurrentCityStats = Stats()
         for (stat in finalStatList.values) newCurrentCityStats.add(stat)
         currentCityStats = newCurrentCityStats
-        romanBonusConstruction = if (currentConstruction is Building &&
-            com.unciv.logic.achievements.AchievementExtendedRules.romanBonus(city, currentConstruction)) currentConstruction.name else ""
 
         if (updateCivStats) city.civ.updateStatsForNextTurn()
     }

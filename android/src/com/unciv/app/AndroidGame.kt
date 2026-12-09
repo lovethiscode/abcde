@@ -24,14 +24,9 @@ class AndroidGame(private val activity: Activity, private val runtimeFeatures: A
         secureMultiplayerServerPasswords = credentials.available,
     )
     override val multiplayerLobbyServerUrl get() = runtimeFeatures.lobbyServerUrl
-    override val achievementsAvailable get() = runtimeFeatures.achievementsAvailable
     override val platformSettingsAvailable get() = runtimeFeatures.settingsAvailable
     override fun showPlatformSettings() = runtimeFeatures.showSettings()
-    override val campaignSharingAvailable get() = runtimeFeatures.sharingAvailable
     override val endlessSharingAvailable get() = runtimeFeatures.sharingAvailable
-    override fun showAchievements() = runtimeFeatures.showAchievements()
-    override fun showAchievementGuide() = runtimeFeatures.showAchievementGuide()
-    override fun showCampaignShare(data: com.unciv.logic.campaign.CampaignShareData) = runtimeFeatures.shareCampaign(data)
     override fun showEndlessShare(data: com.unciv.logic.endless.EndlessShareData) = runtimeFeatures.shareEndless(data)
     override fun getMultiplayerServerPassword(serverUrl: String) = credentials.get(serverUrl)
     override fun setMultiplayerServerPassword(serverUrl: String, password: String) = credentials.set(serverUrl, password)

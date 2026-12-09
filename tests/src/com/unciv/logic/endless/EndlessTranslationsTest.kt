@@ -30,7 +30,7 @@ class EndlessTranslationsTest {
 
     @After fun restoreLanguage() { UncivGame.Current.settings.language = "English" }
 
-    @Test fun `endless entries cover the same supported languages as campaigns`() {
+    @Test fun `endless entries cover supported languages`() {
         assertEquals(122, keys.size)
         assertEquals(keys.size, keys.distinct().size)
         for (language in languages) {
@@ -68,7 +68,7 @@ class EndlessTranslationsTest {
         }
     }
 
-    @Test fun `Navajo uses the same English policy as campaign translations`() {
+    @Test fun `Navajo uses English fallback`() {
         for (key in keys) {
             UncivGame.Current.settings.language = "English"
             val english = key.tr(hideIcons = true)

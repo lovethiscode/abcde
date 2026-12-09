@@ -587,7 +587,7 @@ class LoadGameScreen(
             } catch (notAPlayer: UncivShowableException) {
                 launchOnGLThread {
                     val ordinary = UiNavigation.isMobile && com.unciv.UncivGame.getGameInfoOrNull()?.let {
-                        it.campaign == null && it.endless == null
+                        it.endless == null
                     } != false
                     if (ordinary) loadingPopup.close()
                     else loadingPopup.reuseWith(getLoadExceptionMessage(notAPlayer).first, true)
@@ -700,7 +700,7 @@ class LoadGameScreen(
     private fun handleLoadGameException(ex: Exception, primaryText: String = "Could not load game!", retry: (() -> Unit)? = null) {
         val isUserFixable = handleException(ex, primaryText)
         val ordinary = UiNavigation.isMobile && com.unciv.UncivGame.getGameInfoOrNull()?.let {
-            it.campaign == null && it.endless == null
+            it.endless == null
         } != false
         if (ordinary && retry != null) {
             val details = if (selectedSave?.exists() == false)

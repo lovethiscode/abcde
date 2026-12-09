@@ -114,7 +114,6 @@ object UnitAutomation {
         // If there are no enemies nearby and we can heal here, wait until we are at full health
         if (unitView.unitHealth < 100 && canUnitHealInTurnsOnCurrentTile(unitView, cache, 2, 3)) return
 
-        if (com.unciv.logic.campaign.CivilWarCampaign.holdDefensivePosition(unit)) return
 
         if (tryHeadTowardsOurSiegedCity(unitView)) return
 

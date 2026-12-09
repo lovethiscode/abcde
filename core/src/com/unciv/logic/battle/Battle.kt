@@ -1,7 +1,6 @@
 package com.unciv.logic.battle
 
 import com.unciv.logic.automation.AutomationPreview
-import com.unciv.logic.achievements.AchievementTracker
 import com.unciv.models.metadata.GameSettings
 import com.unciv.view.GameView
 import com.unciv.Constants
@@ -109,22 +108,20 @@ object Battle {
     fun attack(attacker: ICombatant, defender: ICombatant): DamageDealt {
         if (AutomationPreview.attack(attacker, defender.getTile())) return DamageDealt.None
         val game = attacker.getCivInfo().gameInfo
-        AchievementTracker.beginAction(game)
+        com.unciv.logic.endless.EndlessRules.beginAction(game)
         var successful = false
         try {
             val result = resolveAttack(attacker, defender)
             successful = true
             return result
         } finally {
-            AchievementTracker.endAction(game, successful)
+            com.unciv.logic.endless.EndlessRules.endAction(game, successful)
         }
     }
 
     private fun resolveAttack(attacker: ICombatant, defender: ICombatant): DamageDealt {
         debug("%s %s attacked %s %s", attacker.getCivInfo().civID, attacker.getName(), defender.getCivInfo().civID, defender.getName())
         val attackedTile = defender.getTile()
-        val defenderWasMajorMilitary = defender is MapUnitCombatant && defender.unit.isMilitary() && defender.getCivInfo().isMajorCiv
-        val attackerWasMajorMilitary = attacker is MapUnitCombatant && attacker.unit.isMilitary() && attacker.getCivInfo().isMajorCiv
         if (attacker is MapUnitCombatant) {
             attacker.unit.attacksSinceTurnStart.add(attackedTile.position)
         } else {
@@ -150,7 +147,6 @@ object Battle {
         triggerCombatUniques(attacker, defender, attackedTile)
 
         val damageDealt = takeDamage(attacker, defender) + extraRangedAttackDamage
-        com.unciv.logic.achievements.AchievementExtendedRules.activeAttack(attacker, defender, damageDealt.attackerDealt)
 
         // check if unit is captured by the attacker (prize ships unique)
         // As ravignir clarified in issue #4374, this only works for aggressor
@@ -158,20 +154,10 @@ object Battle {
 
         if (defender is MapUnitCombatant && defender.unit.isMilitary() && defender.isDefeated() &&
             !captureMilitaryUnitSuccess && damageDealt.attackerDealt > 0) {
-            com.unciv.logic.achievements.AchievementExtendedRules.militaryDefeated(attacker.getCivInfo(), defender.unit.id, defenderWasMajorMilitary)
-            com.unciv.logic.campaign.CampaignRules.combatDefeat(attacker, defender.unit)
             com.unciv.logic.endless.EndlessRules.combatDefeat(attacker, defender.unit)
-            if (attacker is MapUnitCombatant)
-                AchievementTracker.killedMilitaryUnit(attacker.unit, defender.unit.id, defenderWasMajorMilitary, true)
-            else AchievementTracker.eventCompleted(attacker.getCivInfo(), "N06")
         }
         if (attacker is MapUnitCombatant && attacker.unit.isMilitary() && attacker.isDefeated() && damageDealt.defenderDealt > 0) {
-            com.unciv.logic.achievements.AchievementExtendedRules.militaryDefeated(defender.getCivInfo(), attacker.unit.id, attackerWasMajorMilitary)
-            com.unciv.logic.campaign.CampaignRules.combatDefeat(defender, attacker.unit)
             com.unciv.logic.endless.EndlessRules.combatDefeat(defender, attacker.unit)
-            if (defender is MapUnitCombatant)
-                AchievementTracker.killedMilitaryUnit(defender.unit, attacker.unit.id, attackerWasMajorMilitary, false)
-            else AchievementTracker.eventCompleted(defender.getCivInfo(), "N06")
         }
 
         if (!captureMilitaryUnitSuccess) // capture creates a new unit, but `defender` still is the original, so this function would still show a kill message
@@ -661,7 +647,6 @@ object Battle {
 
         val xpGained = (baseXP * xpModifier).toInt()
         promotions.XP += xpGained
-        AchievementTracker.combatExperienceEarned(thisCombatant.unit, xpGained)
 
         if (!otherIsBarbarian && civ.isMajorCiv) { // Can't get great generals from Barbarians
             var greatGeneralUnits = civ.gameInfo.ruleset.greatGeneralUnits
@@ -729,14 +714,12 @@ object Battle {
 
     private fun conquerCity(city: City, attacker: MapUnitCombatant) {
         val attackerCiv = attacker.getCivInfo()
-        AchievementTracker.cityBattleWon(attacker.unit, city)
 
         attackerCiv.addNotification("We have conquered the city of [${city.name}]!", city.location, NotificationCategory.War, NotificationIcon.War)
 
         city.hasJustBeenConquered = true
         city.getCenterTile().apply {
             if (militaryUnit != null) {
-                com.unciv.logic.campaign.CampaignRules.unitLost(militaryUnit!!, com.unciv.logic.campaign.CampaignLossReason.Combat)
                 militaryUnit!!.destroy()
             }
             if (civilianUnit != null) BattleUnitCapture.captureCivilianUnit(attacker, MapUnitCombatant(civilianUnit!!), checkDefeat = false)
@@ -814,7 +797,6 @@ object Battle {
 
     fun destroyIfDefeated(attackedCiv: Civilization, attacker: Civilization, notificationLocation: HexCoord? = null) {
         if (attackedCiv.isDefeated()) {
-            com.unciv.logic.campaign.CampaignRules.enemyDefeated(attackedCiv, attacker)
             if (attackedCiv.isCityState)
                 attackedCiv.cityStateFunctions.cityStateDestroyed(attacker)
             attackedCiv.destroy(notificationLocation)

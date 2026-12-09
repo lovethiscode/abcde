@@ -185,7 +185,7 @@ class GameOptionsTable(
         if (gameParameters.randomNumberOfCityStates)
             add(Table().apply { defaults().growX(); addMinMaxCityStatesSliders() }).growX().row()
         add(Table().apply {
-            add(ImageGetter.getImage("OtherIcons/AchievementTrophy", ExpeditionBlueTheme.gold)).size(22f).padRight(8f)
+            add(ImageGetter.getImage("OtherIcons/Star", ExpeditionBlueTheme.gold)).size(22f).padRight(8f)
             add("Victory conditions".toLabel(ExpeditionBlueTheme.gold, UiTypography.size(TextRole.SectionTitle, legacySize = 20)))
         }).left().padTop(4f).padBottom(4f).row()
         addVictoryTypeCheckboxes()

@@ -14,16 +14,10 @@ import org.junit.runner.RunWith
 
 @RunWith(BaseTestRunner::class)
 class HomeMenuLocalizationTest {
-    private val keys = listOf("Build a city. Shape your world.", "Every step opens a new world.",
-        "Campaign challenges", "Designed situations. Your own strategy.", "Enter campaigns", "Resume",
-        "Your latest autosave", "Start new game", "Choose your civilization, map and rules", "Free play",
-        "Quickstart or customize a singleplayer game", "Endless survival", "Defense hall", "Load game",
-        "Choose a save and continue your civilization", "Multiplayer",
-        "Create a room and share its invitation, or join a friend's game.", "Civilopedia", "Mods",
-        "Achievements", "Map editor", "Options", "Quickstart", "Start a game with the default settings",
-        "Singleplayer", "Turn [113]")
+    private val keys = listOf("Resume", "Start new game", "Quickstart", "Load game", "Endless survival",
+        "Multiplayer", "Civilopedia", "Map editor", "Mods", "Options", "Turn [113]")
 
-    @Test fun homeAndFreePlayCopyCoverEverySupportedLanguage() {
+    @Test fun homeCopyCoversEverySupportedLanguage() {
         for (language in LocaleCode.getSupportedLanguages()) {
             val file = Gdx.files.internal("jsons/translations/$language.properties")
             val entries = TranslationFileReader.read(file)
@@ -39,9 +33,6 @@ class HomeMenuLocalizationTest {
                 assertFalse("$language blank $key", entry!!.value.isBlank())
                 assertEquals("$language duplicate $key", 1, counts[key.getPlaceholderText()])
                 assertFalse("$language unresolved $key", key.tr(hideIcons = true).any { it in "[]{}" })
-                if (language !in listOf("English", "Navajo") && key in listOf(
-                        "Every step opens a new world.", "Build a city. Shape your world.", "Achievements"))
-                    assertNotEquals("$language English placeholder for $key", key, entry.value)
             }
             val turn = "Turn [113]".tr(hideIcons = true).filter { Character.isDigit(it) }
                 .map { Character.digit(it, 10) }.joinToString("")

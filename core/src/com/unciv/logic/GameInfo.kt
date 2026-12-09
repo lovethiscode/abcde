@@ -12,7 +12,6 @@ import com.unciv.logic.BackwardCompatibility.migrateToTileHistory
 import com.unciv.logic.BackwardCompatibility.removeMissingModReferences
 import com.unciv.logic.GameInfoPreview.Companion.randomGameId
 import com.unciv.logic.automation.Timers.Companion.timeThis
-import com.unciv.logic.achievements.AchievementGameState
 import com.unciv.logic.automation.civilization.BarbarianManager
 import com.unciv.logic.battle.TargetHelper
 import com.unciv.logic.city.City
@@ -123,11 +122,7 @@ class GameInfo : IsPartOfGameInfoSerialization, HasGameInfoSerializationVersion 
     private var lastUnitId = 0
 
     var victoryData: VictoryData? = null
-
-    /** Absent in legacy saves. Loading or cloning must never create achievement eligibility. */
-    var achievements: AchievementGameState? = null
     var endless: com.unciv.logic.endless.EndlessState? = null
-    var campaign: com.unciv.logic.campaign.CampaignState? = null
 
     /** Maps a civ to the civ they voted for - `null` on the value side means they abstained */
     var diplomaticVictoryVotesCast = HashMap<String, String?>()
@@ -229,8 +224,6 @@ class GameInfo : IsPartOfGameInfoSerialization, HasGameInfoSerializationVersion 
         toReturn.oneMoreTurnMode = oneMoreTurnMode
         toReturn.customSaveLocation = customSaveLocation
         toReturn.victoryData = victoryData?.copy()
-        toReturn.achievements = achievements?.clone()
-        toReturn.campaign = campaign?.clone()
         toReturn.endless = endless?.clone()
         toReturn.historyStartTurn = historyStartTurn
         toReturn.lastUnitId = lastUnitId
@@ -398,7 +391,7 @@ class GameInfo : IsPartOfGameInfoSerialization, HasGameInfoSerializationVersion 
             || turns < simulateMaxTurns && simulateUntilWin
 
     @Readonly
-    fun allowsPlayerAutoPlay(): Boolean = campaign == null && endless == null
+    fun allowsPlayerAutoPlay(): Boolean = endless == null
 
     // Records the ranking stats of all major civs
     private fun recordRankingStats() {
@@ -418,7 +411,6 @@ class GameInfo : IsPartOfGameInfoSerialization, HasGameInfoSerializationVersion 
     fun nextTurn(progressBar: NextTurnProgress? = null, shouldGainTime: Boolean = false): Unit = timeThis("GameInfo.nextTurn") {
         if (com.unciv.logic.endless.EndlessRules.blocked(this)) return@timeThis
         endless?.inTurn = true
-        if (campaign?.let { it.resultStars > 0 || it.failed } == true) return@timeThis
         var player = currentPlayerCiv
         var playerIndex = civilizations.indexOf(player)
 
@@ -488,10 +480,6 @@ class GameInfo : IsPartOfGameInfoSerialization, HasGameInfoSerializationVersion 
                 player = civilizations.first { it.civID == endless!!.playerId }
                 break
             }
-            if (com.unciv.logic.campaign.CivilWarCampaign.hasEnded(this)) {
-                player = civilizations.first { it.civID == campaign!!.playerId }
-                break
-            }
 
             val worldScreen = UncivGame.Current.worldScreen
             // Do we need to break if player won?
@@ -522,14 +510,12 @@ class GameInfo : IsPartOfGameInfoSerialization, HasGameInfoSerializationVersion 
         currentPlayer = player.civID
         currentPlayerCiv = player
 
-        com.unciv.logic.campaign.CampaignRules.roundCompleted(this)
         endless?.let {
             if (it.modeVersion == 2) com.unciv.logic.endless.EndlessStageRules.roundCompleted(this)
             else if (!it.ended) it.completedRounds++
         }
 
-        // Automatic campaign results settle before granting another human action round.
-        if (campaign?.let { it.resultStars > 0 || it.failed } != true && endless?.ended != true) {
+        if (endless?.ended != true) {
             TurnManager(player).startTurn(progressBar)
             endless?.stageState?.normalStartedRound = endless!!.round
         }
@@ -793,8 +779,7 @@ class GameInfo : IsPartOfGameInfoSerialization, HasGameInfoSerializationVersion 
         }
         
         ruleset = if (endless != null) com.unciv.logic.endless.EndlessRules.ruleset(this)
-        else if (com.unciv.logic.campaign.CivilWarCampaign.isActive(this))
-            com.unciv.logic.campaign.CivilWarCampaign.ruleset(this) else RulesetCache.getComplexRuleset(gameParameters)
+        else RulesetCache.getComplexRuleset(gameParameters)
         
         // any mod the saved game lists that is currently not installed causes null pointer
         // exceptions in this routine unless it contained no new objects or was very simple.
@@ -941,7 +926,7 @@ class GameInfo : IsPartOfGameInfoSerialization, HasGameInfoSerializationVersion 
                 // No uniques have changed since the cache was created, so we can still use it
                 city.cityStats.update()
             }
-            if ((campaign != null || endless != null) && civInfo.cities.isEmpty()) civInfo.updateStatsForNextTurn()
+            if (endless != null && civInfo.cities.isEmpty()) civInfo.updateStatsForNextTurn()
         }
     }
 

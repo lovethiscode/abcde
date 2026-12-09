@@ -11,7 +11,7 @@ import java.util.zip.GZIPInputStream
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
-/** A local slot and result journal, independent of free play, campaign and cloud data. */
+/** A local slot and result journal, independent of free play and cloud data. */
 class EndlessStore(private val files: UncivFiles) {
     companion object {
         private var reservedSequence = 0L
@@ -161,7 +161,6 @@ class EndlessStore(private val files: UncivFiles) {
             check(current.endless!!.claimedStages == s.claimedStages && digest(candidate) == s.pendingRewardDigest)
             write(candidate)
         }
-        EndlessAchievementStore(files).reconcileCommitted(current)
         ChallengeTelemetry.report("reward",candidate,s.pendingRewardChoice)
         s.pendingRewardCandidate = null; s.pendingRewardDigest = ""; s.pendingRewardChoice = ""; s.saveBlocked = false
         candidate
@@ -182,7 +181,6 @@ class EndlessStore(private val files: UncivFiles) {
 
     private fun write(game: GameInfo, action: String = "saved") {
         SaveFileWriter.write(slot) { FileConversions.writeJson(it, game, true) }
-        EndlessAchievementStore(files).reconcileCommitted(game)
         ChallengeTelemetry.report(action, game)
     }
 
@@ -196,7 +194,6 @@ class EndlessStore(private val files: UncivFiles) {
 
     fun reconcile(game: GameInfo) {
         val s = game.endless ?: return
-        saved()?.takeIf { it.endless?.attemptId == s.attemptId }?.let { EndlessAchievementStore(files).reconcileCommitted(it) }
         if (!s.ended || !s.recordEligible || s.status == "Faulted") return
         val v2 = s.modeVersion == 2
         val recordsFile = recordsFile(v2)

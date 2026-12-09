@@ -247,7 +247,7 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
 
         initializeResources(newGameInfo)
         gameInfo = newGameInfo
-        com.unciv.logic.achievements.AchievementTracker.settle(newGameInfo)
+        com.unciv.logic.endless.EndlessRules.actionSettled(newGameInfo)
 
         val isLoadingSameGame = worldScreen != null
             && prevGameInfo != null

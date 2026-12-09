@@ -430,7 +430,7 @@ internal class BattlefieldHud(private val world: WorldScreen) {
             }
         }
 
-        if (world.gameInfo.campaign == null && world.gameInfo.endless == null) {
+        if (world.gameInfo.endless == null) {
             var tutorialTop = when {
                 !portrait -> leftTop + gap / 2f
                 urgent.isVisible -> urgent.y - gap
