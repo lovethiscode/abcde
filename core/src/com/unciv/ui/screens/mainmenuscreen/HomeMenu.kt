@@ -8,7 +8,6 @@ import com.badlogic.gdx.scenes.scene2d.ui.Button
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.utils.Layout
 import com.badlogic.gdx.utils.Disposable
-import com.unciv.UncivGame
 import com.unciv.models.skins.ExpeditionBlueTheme
 import com.unciv.models.translations.tr
 import com.unciv.ui.components.UncivTooltip.Companion.addTooltip
@@ -75,13 +74,17 @@ internal class HomeMenu(
     private val endless = Entry("Endless survival", "Shield", "ui-endless-open") {
         game.pushScreen { EndlessScreen() }
     }
+    private val options = Entry("Options", "Options", "ui-home-options", KeyboardBinding.MainMenuOptions) {
+        screen.openOptionsPopup()
+    }
     private val tools = listOf(
         Entry("Civilopedia", "Book", "ui-home-civilopedia", KeyboardBinding.Civilopedia) { screen.openCivilopedia() },
         Entry("Map editor", "MapEditor", "ui-home-map-editor", KeyboardBinding.MapEditor) { game.pushScreen { MapEditorScreen() } },
         Entry("Mods", "Mods", "ui-home-mods", KeyboardBinding.ModManager, enabled = game.platformCapabilities.onlineModManagement) {
             game.pushScreen { ModManagementScreen() }
         },
-        Entry("Options", "Options", "ui-home-options", KeyboardBinding.MainMenuOptions) { screen.openOptionsPopup() }
+        options,
+        Entry("About", "Link", "ui-home-about") { game.pushScreen { AboutScreen() } },
     )
 
     init {
@@ -119,7 +122,7 @@ internal class HomeMenu(
         fun fits(table: Table) = table.prefHeight <= height + 1f && table.prefWidth <= width + 1f
         val split = width >= px(400f) && width > height
         candidates@ for (density in 0..2) {
-            val splits = if (split) listOf(.46f, .52f, .40f, 0f) else listOf(0f)
+            val splits = if (split) listOf(.565f, .52f, .46f, 0f) else listOf(0f)
             for (fraction in splits) {
                 val candidate = build(density, fraction)
                 measure(candidate)
@@ -144,48 +147,63 @@ internal class HomeMenu(
         val margin = px(if (minimal) 8f else if (compact) 12f else 20f)
         val gap = px(if (compact) 6f else 10f)
         val columnGap = px(if (compact) 14f else 24f)
-        val full = (width - margin * 2f).coerceIn(px(48f), px(920f))
-        val playWidth = if (split > 0f) (full - columnGap) * split else full
-        val otherWidth = if (split > 0f) full - playWidth - columnGap else full
+        // The split and rail cells round independently in Scene2D.
+        val full = (width - margin * 2f - px(2f)).coerceIn(px(48f), px(920f))
+        val landscape = split > 0f
+        val heroWidth = if (landscape) (full - columnGap) * split else full
+        val playWidth = if (landscape) full - heroWidth - columnGap else full
         val primary = if (hasAutosave) resume else newGame
-        val play = Table().top().apply {
-            if (!minimal) {
-                // Give the map space outside the buttons so no localization sits over the image.
-                val coverHeight = if (compact) 58f else if (split > 0f) 114f else 156f
-                add(artwork.cover(px(12f)).apply { touchable = Touchable.disabled }).width(playWidth).height(px(coverHeight)).padBottom(gap).row()
-            }
-            add(button(primary, playWidth, density, primary = true, summary = if (hasAutosave && !minimal) resumeSummary else null))
-                .width(playWidth).minHeight(if (compact) touchSize else px(60f)).padBottom(gap).row()
+        val heroHeight = when {
+            minimal -> 0f
+            compact -> px(if (landscape) 150f else 180f)
+            landscape -> minOf(px(264f), height - margin * 2 - touchSize - gap * 2.5f - px(2f))
+            else -> minOf(px(370f), height * .46f)
+        }
+        val cover = if (minimal) {
+            button(primary, heroWidth, density, primary = true, summary = resumeSummary)
+        } else Table().apply {
+            background = artwork.cover(px(14f))
+            val inset = px(if (compact) 12f else 20f)
+            val innerWidth = heroWidth - inset * 2
+            pad(inset)
+            add(label("UncivFront", TextRole.Display, theme.gold)).width(innerWidth).left().row()
+            add().expandY().minHeight(gap).row()
+            add(button(primary, innerWidth, density, primary = true, summary = resumeSummary))
+                .width(innerWidth).minHeight(if (compact) touchSize else px(62f)).row()
+        }
+
+        val play = Table().apply {
             val otherPlay = if (hasAutosave) listOf(newGame, quickstart) else listOf(quickstart, load)
             add(grid(otherPlay, playWidth, gap, density)).width(playWidth).row()
             if (hasAutosave) add(button(load, playWidth, density)).width(playWidth).minHeight(touchSize)
                 .padTop(gap).row()
-        }
-        val other = Table().top().apply {
-            add(grid(listOf(multiplayer, endless), otherWidth, gap, density)).width(otherWidth).row()
+            add(grid(listOf(multiplayer, endless), playWidth, gap, density)).width(playWidth)
+                .padTop(if (minimal) gap else gap * 1.5f).row()
             if (!multiplayer.enabled)
                 add(label(ONLINE_MULTIPLAYER_UNAVAILABLE, TextRole.Supporting, theme.muted))
-                    .width(otherWidth).padTop(gap).left().row()
-            add(ImageGetter.getWhiteDot().apply { color = theme.border })
-                .width(otherWidth).height(px(1f)).padTop(gap * 2).padBottom(gap).row()
-            add(grid(tools, otherWidth, gap, density, utility = true)).width(otherWidth).row()
+                    .width(playWidth).padTop(gap).left().row()
         }
-
-        return Table().pad(margin).apply {
-            if (split > 0f) {
-                add(play).width(playWidth).top()
-                add().width(columnGap)
-                add(other).width(otherWidth).top().row()
+        val rail = Table().apply {
+            add(ImageGetter.getWhiteDot().apply { color = theme.border })
+                .width(full).height(px(1f)).padBottom(gap).row()
+            if (landscape) {
+                add(grid(tools, full, gap, density, utility = true, maxColumns = tools.size)).width(full).row()
             } else {
+                add(grid(tools.take(2), full, gap, density, utility = true)).width(full).row()
+                add(grid(tools.drop(2), full, gap, density, utility = true, maxColumns = 3)).width(full).row()
+            }
+        }
+        return Table().pad(margin).apply {
+            add(cover).width(heroWidth).minHeight(maxOf(heroHeight, touchSize)).fillY()
+                .padBottom(if (landscape) 0f else gap * 2)
+            if (landscape) {
+                add().width(columnGap)
+                add(play).width(playWidth).row()
+            } else {
+                row()
                 add(play).width(full).row()
-                add(other).width(full).padTop(gap * 2).row()
             }
-            if (!minimal) {
-                val version = game.displayBuildNumber?.let { "v${UncivGame.VERSION.text} ($it)" }
-                    ?: "v${UncivGame.VERSION.text}"
-                add(label(version, TextRole.Metadata, theme.muted).apply { name = "ui-home-version" })
-                    .width(full).padTop(gap).left().colspan(if (split > 0f) 3 else 1)
-            }
+            add(rail).width(full).padTop(gap * 1.5f).colspan(if (landscape) 3 else 1).row()
         }
     }
 
@@ -198,7 +216,7 @@ internal class HomeMenu(
         val entries = (if (hasAutosave) listOf(newGame, quickstart, load) else listOf(quickstart, load)) +
             listOf(multiplayer, endless) + tools
         return Table().pad(margin).apply {
-            add(button(primary, width, density = 2, primary = true)).width(width).minHeight(touchSize).row()
+            add(button(primary, width, density = 2, primary = true, summary = resumeSummary)).width(width).minHeight(touchSize).row()
             add(grid(entries, width, gap, density = 2, maxColumns = 3)).width(width).padTop(gap).row()
             if (!multiplayer.enabled)
                 add(label(ONLINE_MULTIPLAYER_UNAVAILABLE, TextRole.Supporting, theme.muted))
@@ -257,7 +275,7 @@ internal class HomeMenu(
             isDisabled = !entry.enabled
             touchable = Touchable.enabled
             pad(px(if (density == 0) 9f else 5f), inset, px(if (density == 0) 9f else 5f), inset)
-            if (!minimal) add(ImageGetter.getImage("OtherIcons/${entry.icon}", if (primary) ink else theme.gold))
+            if (!minimal && !primary) add(ImageGetter.getImage("OtherIcons/${entry.icon}", if (primary) ink else theme.gold))
                 .size(px(20f)).padRight(px(8f))
             add(Table().apply {
                 add(label(entry.text, TextRole.Control, if (entry.enabled) ink else theme.muted))
@@ -265,11 +283,13 @@ internal class HomeMenu(
                 if (summary != null) add(label(summary, TextRole.Supporting, ink).apply { name = "ui-home-save-subtitle" })
                     .width(captionWidth).left().padTop(px(3f))
             }).left()
+            if (!minimal && primary) add(ImageGetter.getImage("OtherIcons/ArrowRight", ink))
+                .size(px(20f)).padLeft(px(8f))
             if (entry.enabled) onActivation(binding = entry.binding) {
                 stopBackground()
                 entry.action()
             }
-            if (entry === tools.last()) onLongPress { screen.openOptionsPopup(withDebug = true) }
+            if (entry === options) onLongPress { screen.openOptionsPopup(withDebug = true) }
             if (!entry.enabled && entry === multiplayer) addTooltip(ONLINE_MULTIPLAYER_UNAVAILABLE)
         }
     }

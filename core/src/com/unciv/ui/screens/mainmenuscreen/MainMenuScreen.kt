@@ -266,7 +266,7 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
         val discordButton = ImageGetter.getImage("OtherIcons/Discord")
             .surroundWithCircle(buttonsSize, color = skinStrings.skinConfig.baseColor)
             .surroundWithThinCircle(Color.WHITE)
-            .onActivation { Gdx.net.openURI("https://discord.gg/GGGAn4SGT") }
+            .onActivation { Gdx.net.openURI(AboutTab.discordUrl) }
         rightSideButtons.add(discordButton)
 
         val githubButton = ImageGetter.getImage("OtherIcons/Github")

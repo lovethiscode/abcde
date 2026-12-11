@@ -15,8 +15,12 @@ internal class HomeMenuArtwork : Disposable {
         setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
     }
 
-    fun cover(radius: Float) = Image(object : BaseDrawable() {
+    fun cover(cornerRadius: Float) = object : BaseDrawable() {
         override fun draw(batch: Batch, x: Float, y: Float, width: Float, height: Float) {
+            if (width <= 0f || height <= 0f) return
+            val originalColor = batch.packedColor
+            val alpha = batch.color.a
+            val radius = minOf(cornerRadius, width / 2f, height / 2f)
             val scale = max(width / map.width, height / map.height)
             val u = (1f - width / (map.width * scale)) * .6f
             val v = (1f - height / (map.height * scale)) * .62f
@@ -24,13 +28,18 @@ internal class HomeMenuArtwork : Disposable {
             val dv = height / (map.height * scale)
             // Horizontal strips preserve rounded corners without a stencil or a per-frame framebuffer.
             fun strip(bottom: Float, h: Float, inset: Float) {
+                if (h <= 0f) return
+                val fraction = (bottom + h * .5f) / height
+                val shade = max(0f, kotlin.math.abs(fraction - .52f) * 2f - .24f)
+                batch.setColor(.79f - shade * .64f, .88f - shade * .64f, .88f - shade * .57f, alpha)
                 val left = inset / width
                 val top = 1f - (bottom + h) / height
                 batch.draw(map, x + inset, y + bottom, width - inset * 2f, h,
                     u + du * left, v + dv * (1f - bottom / height),
                     u + du * (1f - left), v + dv * top)
             }
-            strip(radius, height - 2f * radius, 0f)
+            val middleStep = (height - 2f * radius) / 20f
+            for (i in 0 until 20) strip(radius + i * middleStep, middleStep, 0f)
             val step = radius / 16f
             for (i in 0 until 16) {
                 val bottom = i * step
@@ -39,8 +48,9 @@ internal class HomeMenuArtwork : Disposable {
                 strip(bottom, step, inset)
                 strip(height - bottom - step, step, inset)
             }
+            batch.packedColor = originalColor
         }
-    })
+    }
 
     override fun dispose() = map.dispose()
 }
